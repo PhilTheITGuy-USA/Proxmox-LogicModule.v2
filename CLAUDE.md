@@ -167,7 +167,8 @@ what the lab has not yet shown. When a layer changes, add a row there, not here.
   in step with the specs, and mark design intent no lab run has confirmed *(not yet verified)* (in
   the steps, plainly: "not tested yet").
 - `docs/proxmox-ve-troubleshooting.md`, `docs/proxmox-ve-upgrading.md` -- split from that page. The
-  three link to each other as siblings, so a release zip carries all three in one folder.
+  three link to each other as siblings, so a release zip carries all three in one folder,
+  beside `modules/`, `dashboards/`, `netscan/` and `tools/` (both import scripts).
 - `docs/superpowers/specs/` -- the architecture spec (A) and the NetScan spec (N). N tags claims
   **[v1]**, **[vmware]**, **[unverified]** with the spike that settles each, or **[S<n>]** once a
   spike has seen it on the lab.

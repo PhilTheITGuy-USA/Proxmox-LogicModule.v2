@@ -5,7 +5,8 @@
 #
 #   bash tools/import-modules.sh [--preserve FIELDS] [FOLDER]
 #
-#   FOLDER       where the module .json files are. Default: dist/ beside tools/.
+#   FOLDER       where the module .json files are. Default: beside tools/, the release zip's modules/
+#                or, in the repository, the built dist/.
 #   --preserve   comma-separated fields to keep from the modules already in the portal, for example
 #                DATAPOINT_ALERT_THRESHOLDS,APPLIES_TO_SCRIPT. Default: keep nothing, so every field
 #                comes from the files, thresholds and AppliesTo included.
@@ -22,7 +23,7 @@ set -u
 export LC_ALL=C
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
-usage() { sed -n '3,20s/^# \{0,1\}//p' "$0"; }
+usage() { sed -n '3,21s/^# \{0,1\}//p' "$0"; }
 
 folder=''
 preserve=''
@@ -36,7 +37,11 @@ while [ $# -gt 0 ]; do
     shift
 done
 case "$preserve" in *[!A-Z_,]*) die "--preserve takes field names and commas only: $preserve" ;; esac
-[ -n "$folder" ] || folder="$(dirname "$0")/../dist"
+if [ -z "$folder" ]; then
+    # In the repository modules/ is source code, so only a folder without the build uses it.
+    root="$(dirname "$0")/.."
+    if [ -f "$root/build/build.py" ]; then folder=$root/dist; else folder=$root/modules; fi
+fi
 [ -d "$folder" ] || die "No folder $folder. Run python build/build.py first, or give the release zip's modules folder."
 for tool in curl openssl; do command -v $tool >/dev/null || die "$tool is needed and was not found"; done
 

@@ -38,11 +38,11 @@ class Portal(http.server.BaseHTTPRequestHandler):
         self.send_response(code); self.end_headers(); self.wfile.write(text.encode())
 
 
-def run(*args, folder=DIST, key=KEY, replies=None, **env):
+def run(*args, tool=TOOL, folder=DIST, key=KEY, replies=None, **env):
     SEEN.clear(); REPLY.clear(); REPLY.update(replies or {})
     env = {**os.environ, "PATH": f"{shim}:{os.environ['PATH']}", "LM_PORTAL": "acme",
            "LM_ACCESS_ID": "id123", "LM_ACCESS_KEY": key, **env}
-    argv = ["bash", str(TOOL), *args] + ([str(folder)] if folder else [])
+    argv = ["bash", str(tool), *args] + ([str(folder)] if folder else [])
     done = subprocess.run(argv, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     return done.returncode, done.stdout + done.stderr
 
@@ -84,6 +84,10 @@ check("key and signature stay off the command line", KEY not in argv and "LMv1" 
 
 code, out = run(folder=None)
 check("dist/ is the default folder", code == 0 and len(SEEN) == len(want), out)
+unzipped = tmp / "Proxmox-VE-v0"; (unzipped / "tools").mkdir(parents=True); (unzipped / "modules").mkdir()
+shutil.copy(TOOL, unzipped / "tools"); [shutil.copy(f, unzipped / "modules") for f in DIST.glob("*.json")]
+code, out = run(tool=unzipped / "tools" / TOOL.name, folder=None)
+check("modules/ is the default folder in the release zip", code == 0 and len(SEEN) == len(want), out)
 code, out = run("--preserve", "DATAPOINT_ALERT_THRESHOLDS,APPLIES_TO_SCRIPT")
 check("--preserve", SEEN[0][2] == "fieldsToPreserve=DATAPOINT_ALERT_THRESHOLDS%2CAPPLIES_TO_SCRIPT&handleConflict=FORCE_OVERWRITE", out)
 code, out = run(LM_PORTAL="https://acme.logicmonitor.com/santaba/")

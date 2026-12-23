@@ -28,7 +28,7 @@ the last. LogicMonitor does not maintain or support these modules.
 
 - **Downloaded the [release](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2/releases) zip?**
   Import the modules from its `modules/` folder. The
-  dashboards are in `dashboards/` and the NetScan script in `netscan/`.
+  dashboards are in `dashboards/`, the NetScan script in `netscan/` and import scripts in `tools/`.
 - **Downloaded the repo?** Run `python build/build.py` first, then install from the `dist/` folder
   it creates. The repo's own `modules/` folder is source code, not importable modules.
 
@@ -52,7 +52,8 @@ modules:
 
 - **Mac or Linux:** `bash tools/import-modules.sh`. It needs nothing extra installed, and asks for
   your portal name and an LMv1 token.
-- **Windows:** `pwsh tools/Import-Modules.ps1` after `Connect-LMAccount` (Logic.Monitor module).
+- **Windows:** in PowerShell 7, `Connect-LMAccount` (Logic.Monitor module), then
+  `.\tools\Import-Modules.ps1` in the same window.
 
 Both **overwrite** modules of the same name, and both list the PropertySources at the end for you to
 import through the portal. The NetScan script is `dist/netscan/Proxmox_VE_NetScan.groovy`.

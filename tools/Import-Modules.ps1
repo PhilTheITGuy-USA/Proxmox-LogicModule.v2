@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Imports the built suite (dist\*.json) into a LogicMonitor portal, overwriting modules of the
+    Imports the built suite (the release zip's modules\*.json, or the repository's dist\*.json) into a LogicMonitor portal, overwriting modules of the
     same name.
 
 .DESCRIPTION
@@ -19,13 +19,21 @@
     .\tools\Import-Modules.ps1
 #>
 param(
-    [string]$Dist = (Join-Path $PSScriptRoot '..\dist'),
+    [string]$Dist = '',
     [string]$Preserve = ''
 )
 
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Logic.Monitor needs PowerShell 7 or later (pwsh).' }
 Import-Module Logic.Monitor
+
+if (-not $Dist) {
+    # In the repository modules\ is source code, so only a folder without the build uses it.
+    $root = Split-Path $PSScriptRoot -Parent
+    $built = Test-Path (Join-Path $root 'build' 'build.py')
+    $Dist = Join-Path $root ($built ? 'dist' : 'modules')
+}
+if (-not (Test-Path (Join-Path $Dist '*.json'))) { throw "No module files in $Dist. In the repository, run python build/build.py first." }
 
 # LogicMonitor's module type ids, as the build writes them: 0 DataSource, 5 PropertySource,
 # 9 TopologySource.
