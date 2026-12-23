@@ -7,7 +7,9 @@
 #
 #   FOLDER       where the module .json files are. Default: beside tools/, the release zip's modules/
 #                or, in the repository, the built dist/.
-#   --preserve   comma-separated fields to keep from the modules already in the portal, for example
+#   --preserve   DO NOT RELY ON IT: in a test on 2026-12-23 the portal accepted this and still replaced
+#                changed alert thresholds. Note your own settings before you import. It takes
+#                comma-separated fields to keep from the modules already in the portal, for example
 #                DATAPOINT_ALERT_THRESHOLDS,APPLIES_TO_SCRIPT. Default: keep nothing, so every field
 #                comes from the files, thresholds and AppliesTo included.
 #
@@ -24,7 +26,7 @@ set -u
 export LC_ALL=C
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
-usage() { sed -n '3,21s/^# \{0,1\}//p' "$0"; }
+usage() { sed -n '3,23s/^# \{0,1\}//p' "$0"; }
 
 folder=''
 preserve=''
