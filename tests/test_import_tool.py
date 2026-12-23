@@ -8,7 +8,7 @@ A curl shim sends the script's https://<portal>.logicmonitor.com requests to the
 script needs no test-only setting.
 """
 import base64, hashlib, hmac, json, os, pathlib, re, shutil, subprocess, tempfile, threading, time
-import http.server
+import http.server, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOL = ROOT / "tools" / "import-modules.sh"
@@ -42,6 +42,10 @@ class Portal(http.server.BaseHTTPRequestHandler):
         name = json.loads(data)["name"]
         SEEN.append((name, path, query, head.decode()))
         code, text = REPLY.get(name, (200, "{}")) if good else (401, '{"errorMessage":"Authentication failed"}')
+        # The portal takes one field per parameter and refuses a comma-separated list (2026-12-23).
+        for field in urllib.parse.parse_qs(query).get("fieldsToPreserve", []):
+            if field not in ("APPLIES_TO_SCRIPT", "DATAPOINT_ALERT_THRESHOLDS", "TAGS"):
+                code, text = 400, '{"errorMessage":"Invalid enum value"}'
         self.send_response(code); self.end_headers(); self.wfile.write(text.encode())
 
 
@@ -96,7 +100,12 @@ shutil.copy(TOOL, unzipped / "tools"); [shutil.copy(f, unzipped / "modules") for
 code, out = run(tool=unzipped / "tools" / TOOL.name, folder=None)
 check("modules/ is the default folder in the release zip", code == 0 and len(SEEN) == len(want), out)
 code, out = run("--preserve", "DATAPOINT_ALERT_THRESHOLDS,APPLIES_TO_SCRIPT")
-check("--preserve", SEEN[0][2] == "fieldsToPreserve=DATAPOINT_ALERT_THRESHOLDS%2CAPPLIES_TO_SCRIPT&handleConflict=FORCE_OVERWRITE", out)
+check("--preserve sends each field on its own", code == 0 and
+      SEEN[0][2] == "handleConflict=FORCE_OVERWRITE&fieldsToPreserve=DATAPOINT_ALERT_THRESHOLDS&fieldsToPreserve=APPLIES_TO_SCRIPT", out)
+code, out = run("--preserve", "TAGS")
+check("--preserve with one field", code == 0 and SEEN[0][2].endswith("&fieldsToPreserve=TAGS"), out)
+code, out = run("--preserve", "TAGS,THRESHOLDS")
+check("an unknown --preserve field stops before any request", code == 1 and not SEEN and "does not know THRESHOLDS" in out, out)
 code, out = run(LM_PORTAL="https://acme.logicmonitor.com/santaba/")
 check("a pasted portal address works", code == 0, out)
 code, out = run(LM_PORTAL="evil.example.com")

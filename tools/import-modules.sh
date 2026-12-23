@@ -37,7 +37,18 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+# The API takes one fieldsToPreserve per field and refuses a comma-separated list. Its field names,
+# from the portal's own error message, are checked here so that a typing mistake stops at once.
+fields='NAME APPLIES_TO_SCRIPT COLLECTION_INTERVAL ACTIVE_DISCOVERY_INTERVAL ACTIVE_DISCOVERY_FILTERS
+MODULE_GROUP DISPLAY_NAME USE_WILD_VALUE_AS_UUID DATAPOINT_ALERT_THRESHOLDS TAGS'
 case "$preserve" in *[!A-Z_,]*) die "--preserve takes field names and commas only: $preserve" ;; esac
+query='handleConflict=FORCE_OVERWRITE'
+for field in ${preserve//,/ }; do
+    case " ${fields//$'\n'/ } " in
+        *" $field "*) query="$query&fieldsToPreserve=$field" ;;
+        *) die "--preserve does not know $field. It takes: $fields" ;;
+    esac
+done
 if [ -z "$folder" ]; then
     # In the repository modules/ is source code, so only a folder without the build uses it.
     root="$(dirname "$0")/.."
@@ -124,8 +135,7 @@ hmac_hex() {
 
 # import_file FILE TYPE: sets $status to the HTTP code and leaves the reply in $work/reply.
 import_file() {
-    local path="/setting/$2/importjson" query='handleConflict=FORCE_OVERWRITE' epoch signature auth
-    [ -z "$preserve" ] || query="fieldsToPreserve=${preserve//,/%2C}&$query"
+    local path="/setting/$2/importjson" epoch signature auth
     if [ -n "$access_id" ]; then
         epoch=$(date +%s)000
         # LMv1: the hex digest, not the raw one, is what goes into base64.
