@@ -442,6 +442,12 @@ Import in this order, so that each module finds what it depends on:
 The modules apply by category and `pve.cluster.role`, so nothing else needs to be set on the
 resources the NetScan creates.
 
+### Upgrading from v2.8.2
+
+Nothing to import: this release corrects the documentation, which now says that the suite is not in
+the LogicMonitor Exchange and where to get it (see [Getting the Files](#getting-the-files)). The
+modules, the NetScan and the dashboards are as in v2.8.2.
+
 ### Upgrading from v2.8.1
 
 **A store that becomes unavailable clears its nearly-full alert.** `EffectiveUsedPercent` used to
