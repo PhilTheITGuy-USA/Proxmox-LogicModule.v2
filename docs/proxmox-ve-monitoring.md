@@ -210,8 +210,7 @@ does not work here.
 
    You do not see the key or the token while you type or paste it.
 
-This script passed its tests on a Mac, but it is not tested with a real portal yet. If it does not
-work, import the files by hand.
+At the end, you should see `22 imported, 0 failed`.
 
 **On Windows:**
 
