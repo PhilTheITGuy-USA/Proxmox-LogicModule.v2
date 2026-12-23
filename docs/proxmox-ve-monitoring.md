@@ -182,7 +182,8 @@ The script imports the other 22 files for you. Import the three files in number 
 because the script cannot import those.
 
 **Important:** The script **replaces** Proxmox VE modules that are already in your portal. If you
-changed alert thresholds in them, your changes are lost.
+changed alert thresholds in a module itself, those changes are lost. Thresholds that you set on a
+group or a resource stay.
 
 You need an API token from a LogicMonitor user who can add modules. You can use an **LMv1** token
 (an Access ID and an Access Key) or a **Bearer** token. The token from Step 5 can only read, so it
@@ -201,6 +202,12 @@ does not work here.
 
    ```sh
    bash tools/import-modules.sh
+   ```
+
+   To keep the thresholds you changed in the modules, use this command instead:
+
+   ```sh
+   bash tools/import-modules.sh --preserve DATAPOINT_ALERT_THRESHOLDS
    ```
 
 4. Enter your portal name when the script asks for it.
@@ -224,6 +231,9 @@ At the end, you should see `22 imported, 0 failed`.
    Unblock-File .\tools\Import-Modules.ps1
    .\tools\Import-Modules.ps1
    ```
+
+   To keep the thresholds you changed in the modules, add `-Preserve DATAPOINT_ALERT_THRESHOLDS` to
+   the last command.
 
    If you have a Bearer token, use `Connect-LMAccount -BearerToken '<token>' -AccountName '<portal name>'`
    for the second command.

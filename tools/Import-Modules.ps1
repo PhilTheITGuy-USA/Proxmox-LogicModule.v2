@@ -13,8 +13,9 @@
 
     Nothing is preserved: every field comes from the build, thresholds and AppliesTo included.
     For a portal where users tune modules, pass -Preserve DATAPOINT_ALERT_THRESHOLDS, or one other
-    field: Import-LMLogicModuleFromFile takes only one. import-modules.sh takes several. It keeps
-    what was changed in the module itself; note your own settings before you import.
+    field: Import-LMLogicModuleFromFile takes only one. import-modules.sh takes several. This is
+    about changes made in the module itself: an import leaves thresholds set on a group or a
+    resource alone, with or without it.
 
 .EXAMPLE
     Connect-LMAccount -AccessId '<id>' -AccessKey '<key>' -AccountName '<portal>'

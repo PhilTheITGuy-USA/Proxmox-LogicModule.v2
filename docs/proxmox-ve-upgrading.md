@@ -14,8 +14,9 @@ To re-import a module, import its file again as in
 Nothing to import. This release fixes the import script for Mac and Linux. It refused every token
 longer than 64 characters with the message `The Access Key is too long`. It now takes LMv1 keys of any
 length, and Bearer tokens. Its `--preserve`
-option now works with more than one field; LogicMonitor refused the list before. Note your own alert
-thresholds before you import. The modules, the NetScan and the dashboards are as in v2.8.5.
+option now works with more than one field; LogicMonitor refused the list before. It keeps
+thresholds changed in the module itself. An import does not touch thresholds set on a group or a
+resource. The modules, the NetScan and the dashboards are as in v2.8.5.
 
 ## Upgrading from v2.8.4
 
