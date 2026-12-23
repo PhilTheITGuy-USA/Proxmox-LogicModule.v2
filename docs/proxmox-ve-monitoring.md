@@ -66,6 +66,7 @@ You now have these folders:
 | `modules` | The LogicMonitor modules | Step 6 |
 | `dashboards` | Two dashboards | Step 7 |
 | `netscan` | The NetScan script | Step 8 |
+| `tools` | Scripts that import the modules for you (optional) | Step 6 |
 
 **Note:** Use the release zip, not the green **Code** button on GitHub. The `modules` folder you get
 from the **Code** button holds source files, and LogicMonitor cannot import them.
@@ -168,11 +169,61 @@ All the files are in the `modules` folder from Step 2. The order is important.
    - `Proxmox_VE_Info.json`
    - `addERI_Proxmox_VE_Node.json`
    - `addERI_Proxmox_VE_GuestResource.json`
-4. Import all the other files in the `modules` folder in the same way.
+4. Import all the other files in the `modules` folder in the same way. To save time, you can use a
+   script for these files. See [Import with a Script](#import-with-a-script-optional).
 5. Search for `Proxmox` in **My Module Toolbox**. You should see 25 modules.
 
 You do not need to change any settings in the modules. They start to work after the NetScan adds
 your nodes.
+
+### Import with a Script (Optional)
+
+The script imports the other 22 files for you. Import the three files in number 3 above first,
+because the script cannot import those.
+
+**Important:** The script **replaces** Proxmox VE modules that are already in your portal. If you
+changed alert thresholds in them, your changes are lost.
+
+You need an **LMv1** API token from a LogicMonitor user who can add modules. The token from Step 5
+can only read, so it does not work here.
+
+**On a Mac or Linux:**
+
+1. Open **Terminal**.
+2. Go to the folder you unzipped in Step 2. For example:
+
+   ```sh
+   cd ~/Downloads/Proxmox-VE-v<version>
+   ```
+
+3. Run the script:
+
+   ```sh
+   bash tools/import-modules.sh
+   ```
+
+4. Enter your portal name, Access ID and Access Key when the script asks for them. You do not see
+   the key while you type or paste it.
+
+This script passed its tests on a Mac, but it is not tested with a real portal yet. If it does not
+work, import the files by hand.
+
+**On Windows:**
+
+1. Open **PowerShell 7**. The older Windows PowerShell does not work.
+2. Go to the folder you unzipped in Step 2.
+3. Run these commands, one at a time. You need the first command only once on each computer.
+
+   ```powershell
+   Install-Module Logic.Monitor
+   Connect-LMAccount -AccessId '<Access ID>' -AccessKey '<Access Key>' -AccountName '<portal name>'
+   Unblock-File .\tools\Import-Modules.ps1
+   .\tools\Import-Modules.ps1
+   ```
+
+At the end, both scripts show a list of three PropertySources. These are the three files you already
+imported, so you do not need to do anything with them. If a line starts with `FAILED`, import that
+file by hand.
 
 ## Step 7: Import the Dashboards
 

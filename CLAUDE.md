@@ -40,6 +40,10 @@ never collide in a portal.
 - `tools/Import-Modules.ps1` -- imports `dist\*.json` through the Logic.Monitor PowerShell module
   (pwsh 7, a token whose role can manage modules). It cannot import PropertySources: it lists
   them for the portal's own import.
+- `tools/import-modules.sh` -- the same for a Mac or Linux (user, 2026-12-23), calling the import
+  API itself. Keep it to **bash 3.2 and BSD tools** (what macOS ships), LF endings
+  (`.gitattributes`), and the token off every command line. A behaviour change goes in both tools;
+  its tests are `docker compose -f tests/docker-compose.yml run --rm mac-tool`.
 - `dist/` is generated and gitignored: never edit or commit it. `dist/netscan/` holds the NetScan
   script and a `.console.groovy` copy with a property block for the Collector debug console.
 
@@ -163,7 +167,8 @@ what the lab has not yet shown. When a layer changes, add a row there, not here.
   in step with the specs, and mark design intent no lab run has confirmed *(not yet verified)* (in
   the steps, plainly: "not tested yet").
 - `docs/proxmox-ve-troubleshooting.md`, `docs/proxmox-ve-upgrading.md` -- split from that page. The
-  three link to each other as siblings, so a release zip carries all three in one folder.
+  three link to each other as siblings, so a release zip carries all three in one folder,
+  beside `modules/`, `dashboards/`, `netscan/` and `tools/` (both import scripts).
 - `docs/superpowers/specs/` -- the architecture spec (A) and the NetScan spec (N). N tags claims
   **[v1]**, **[vmware]**, **[unverified]** with the spike that settles each, or **[S<n>]** once a
   spike has seen it on the lab.

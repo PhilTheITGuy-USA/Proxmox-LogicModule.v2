@@ -1,0 +1,26 @@
+# Runs the tests of tools/import-modules.sh on a real Mac, with only the bash, curl and openssl
+# that macOS ships. No portal and no secrets: the tests bring their own stand-in import API.
+name: Mac import tool
+on:
+  push:
+    paths: [tools/import-modules.sh, tests/test_import_tool.py, .github/workflows/mac-tool.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]   # Apple silicon and Intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build/build.py
+      - name: Test with the system's own tools
+        run: |
+          python=$(command -v python3)
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          sw_vers; uname -m; bash --version | head -1; openssl version; curl --version | head -1
+          "$python" tests/test_import_tool.py

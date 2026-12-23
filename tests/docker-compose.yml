@@ -40,3 +40,12 @@ services:
     environment:
       PVE_MODULE_ROOT: /work
     command: groovy tests/harness.groovy
+
+  # Run tools/import-modules.sh in bash 3.2, the version macOS has, against a stand-in for
+  # LogicMonitor's import API.
+  mac-tool:
+    image: bash:3.2
+    working_dir: /work
+    volumes:
+      - ..:/work
+    command: sh -c 'apk add -q python3 curl openssl && python3 tests/test_import_tool.py'

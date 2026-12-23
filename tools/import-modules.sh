@@ -1,0 +1,162 @@
+#!/bin/bash
+#
+# Imports the built suite into a LogicMonitor portal from a Mac (or Linux), overwriting modules
+# of the same name. The counterpart of Import-Modules.ps1; needs nothing that macOS does not ship.
+#
+#   bash tools/import-modules.sh [--preserve FIELDS] [FOLDER]
+#
+#   FOLDER       where the module .json files are. Default: beside tools/, the release zip's modules/
+#                or, in the repository, the built dist/.
+#   --preserve   comma-separated fields to keep from the modules already in the portal, for example
+#                DATAPOINT_ALERT_THRESHOLDS,APPLIES_TO_SCRIPT. Default: keep nothing, so every field
+#                comes from the files, thresholds and AppliesTo included.
+#
+# It asks for the portal name and an LMv1 API token, whose role must be able to manage modules. To
+# skip the questions, set LM_PORTAL, LM_ACCESS_ID and LM_ACCESS_KEY.
+#
+# DataSources and TopologySources are imported. PropertySources are listed at the end for the
+# portal's own import (Modules > My Module Toolbox > Add > Import from file).
+#
+# Kept to bash 3.2 and BSD tools, which is what macOS has.
+
+set -u
+export LC_ALL=C
+
+die() { printf '%s\n' "$*" >&2; exit 1; }
+usage() { sed -n '3,21s/^# \{0,1\}//p' "$0"; }
+
+folder=''
+preserve=''
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        --preserve) [ $# -ge 2 ] || die '--preserve needs a list of fields'; preserve=$2; shift ;;
+        -*) die "Unknown option: $1 (see --help)" ;;
+        *) [ -z "$folder" ] || die 'Give one folder only'; folder=$1 ;;
+    esac
+    shift
+done
+case "$preserve" in *[!A-Z_,]*) die "--preserve takes field names and commas only: $preserve" ;; esac
+if [ -z "$folder" ]; then
+    # In the repository modules/ is source code, so only a folder without the build uses it.
+    root="$(dirname "$0")/.."
+    if [ -f "$root/build/build.py" ]; then folder=$root/dist; else folder=$root/modules; fi
+fi
+[ -d "$folder" ] || die "No folder $folder. Run python build/build.py first, or give the release zip's modules folder."
+for tool in curl openssl; do command -v $tool >/dev/null || die "$tool is needed and was not found"; done
+
+# LogicMonitor's module type ids, as the build writes them: 0 DataSource, 5 PropertySource,
+# 9 TopologySource. A top-level key is indented by exactly two spaces.
+module_type() { sed -n 's/^  "type": \([0-9][0-9]*\),\{0,1\}.\{0,1\}$/\1/p' "$1" | head -1; }
+
+# Check the folder before asking for a token.
+found=0
+for file in "$folder"/*.json; do
+    [ -f "$file" ] || continue
+    case "$(module_type "$file")" in
+        0|5|9) found=$((found + 1)) ;;
+        *) die "$file is not a built module. Give dist/, or the release zip's modules folder." ;;
+    esac
+done
+[ $found -gt 0 ] || die "No .json files in $folder"
+
+portal=${LM_PORTAL:-}
+access_id=${LM_ACCESS_ID:-}
+access_key=${LM_ACCESS_KEY:-}
+[ -n "$portal" ] || read -r -p 'Portal name (the part before .logicmonitor.com): ' portal
+[ -n "$access_id" ] || read -r -p 'Access ID: ' access_id
+[ -n "$access_key" ] || { read -r -s -p 'Access Key (not shown as you type): ' access_key; echo; }
+
+portal=${portal#https://}
+portal=${portal%%/*}
+case "$portal" in *.*) host=$portal ;; *) host=$portal.logicmonitor.com ;; esac
+case "$host" in
+    *[!A-Za-z0-9.-]*|.*) die "Not a portal name: $portal" ;;
+    *.logicmonitor.com|*.lmgov.us) ;;
+    *) die "Not a LogicMonitor portal: $portal" ;;
+esac
+case "$access_id" in ''|*[!A-Za-z0-9_-]*) die 'The Access ID is empty or has characters it cannot have' ;; esac
+[ -n "$access_key" ] || die 'The Access Key is empty'
+[ ${#access_key} -le 64 ] || die 'The Access Key is too long: copy it again'
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/lm-import.XXXXXX") || exit 1
+trap 'rm -rf "$work"' EXIT
+trap 'exit 130' INT TERM
+
+# HMAC-SHA256 of stdin, as lowercase hex. Built from plain SHA-256 rather than openssl's -hmac,
+# which would put the key on a command line that every user of the machine can read.
+hmac_hex() {
+    local key=$1 inner='' outer='' i code
+    for ((i = 0; i < 64; i++)); do
+        code=0
+        [ $i -ge ${#key} ] || printf -v code '%d' "'${key:i:1}"
+        printf -v inner '%s\\x%02x' "$inner" $((code ^ 0x36))
+        printf -v outer '%s\\x%02x' "$outer" $((code ^ 0x5c))
+    done
+    # shellcheck disable=SC2059  # inner and outer are formats: \x36\x5c...
+    { printf "$inner"; cat; } | openssl dgst -sha256 -binary > "$work/inner"
+    # shellcheck disable=SC2059
+    { printf "$outer"; cat "$work/inner"; } | openssl dgst -sha256 -binary | od -An -v -tx1 | tr -d ' \n'
+}
+
+# import_file FILE TYPE: sets $status to the HTTP code and leaves the reply in $work/reply.
+import_file() {
+    local path="/setting/$2/importjson" query='handleConflict=FORCE_OVERWRITE' epoch signature
+    [ -z "$preserve" ] || query="fieldsToPreserve=${preserve//,/%2C}&$query"
+    epoch=$(date +%s)000
+    # LMv1: the hex digest, not the raw one, is what goes into base64.
+    signature=$({ printf 'POST%s' "$epoch"; cat "$1"; printf '%s' "$path"; } |
+        hmac_hex "$access_key" | openssl base64 -A)
+    : > "$work/reply"
+    # The header goes in on stdin, off the command line, for the same reason as the key.
+    status=$(printf 'header = "Authorization: LMv1 %s:%s:%s"\n' "$access_id" "$signature" "$epoch" |
+        curl -sS -K - -H 'X-Version: 3' --max-time 120 -o "$work/reply" -w '%{http_code}' \
+            -F "file=@\"$1\"" "https://$host/santaba/rest$path?$query" 2> "$work/error") || status=000
+}
+
+reason() {
+    local text
+    if [ "$status" = 000 ]; then cat "$work/error"; return; fi
+    # Two expressions, not an alternation: BSD sed has no \|.
+    text=$(tr -d '\n' < "$work/reply" | sed -n -e 's/.*"errorMessage" *: *"\([^"]*\)".*/\1/p' -e 's/.*"errmsg" *: *"\([^"]*\)".*/\1/p' | head -1)
+    printf 'HTTP %s %s\n' "$status" "$text"
+}
+
+imported=0
+failed=0
+by_hand=''
+for file in "$folder"/*.json; do
+    name=$(basename "$file" .json)
+    case "$(module_type "$file")" in
+        0) type=datasources ;;
+        9) type=topologysources ;;
+        *) by_hand="$by_hand  $file
+"; continue ;;
+    esac
+    for try in 1 2 3; do
+        import_file "$file" "$type"
+        [ "$status" = 429 ] && [ $try -lt 3 ] || break
+        echo 'LogicMonitor asked to slow down; waiting 30 seconds'
+        sleep 30
+    done
+    # An error can also come back as HTTP 200 with an errorMessage in the reply.
+    if [ "${status:0:1}" = 2 ] && ! grep -q '"errorMessage" *: *"[^"]' "$work/reply"; then
+        imported=$((imported + 1))
+        printf 'imported  %-16s %s\n' "$type" "$name"
+        continue
+    fi
+    failed=$((failed + 1))
+    printf 'FAILED    %s: %s\n' "$name" "$(reason)" >&2
+    # Every other module would fail in the same way.
+    case "$status" in
+        401) die 'Stopped: LogicMonitor refused the token. Check the Access ID, the Access Key and the clock of this computer.' ;;
+        403) die 'Stopped: the role of this token cannot manage modules.' ;;
+        000) die "Stopped: no connection to $host." ;;
+    esac
+done
+
+printf '\n%s imported, %s failed\n' $imported $failed
+if [ -n "$by_hand" ]; then
+    printf '\nImport these PropertySources in the portal (Modules > My Module Toolbox > Add > Import from file):\n%s' "$by_hand"
+fi
+[ $failed -eq 0 ]

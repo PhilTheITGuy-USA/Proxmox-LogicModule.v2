@@ -9,6 +9,13 @@ from the [latest release](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModul
 To re-import a module, import its file again as in
 [Step 6 of the Installation Guide](proxmox-ve-monitoring.md#step-6-import-the-logicmodules).
 
+## Upgrading from v2.8.4
+
+Nothing to import. The release zip now has a `tools` folder with scripts that import the modules for
+you, one for Mac and Linux and one for Windows. See
+[Import with a Script](proxmox-ve-monitoring.md#import-with-a-script-optional). The modules, the
+NetScan and the dashboards are as in v2.8.4.
+
 ## Upgrading from v2.8.3
 
 Nothing to import: this release changes only the documentation. The setup page is now a step-by-step
