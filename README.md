@@ -21,9 +21,11 @@ modules and the NetScan, checked locally, imported into a portal and run against
 Proxmox VE 9.2 lab cluster. The architecture spec's §5
 (`docs/superpowers/specs/`) records what each of those layers has verified.
 
-## Install (If you downloaded the Release, install the modules from the /dist folder -- If you
-downloaded from the Repo itself, you must perform a build and then use the resulting /dist folder.
-(**The Modules folder is source code, not completed code**)
+## Install
+
+- **Downloaded the release?** Install the modules from its `dist/` folder.
+- **Downloaded the repo?** Run `python build/build.py` first, then install from the `dist/` folder
+  it creates. The `modules/` folder is source code, not importable modules.
 
 See [`docs/proxmox-ve-monitoring.md`](docs/proxmox-ve-monitoring.md): the Proxmox API token,
 the LogicMonitor API user for duplicate checking, and the NetScan's properties.
