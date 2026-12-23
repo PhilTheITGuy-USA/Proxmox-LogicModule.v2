@@ -12,8 +12,9 @@
     the portal's own import (Modules > My Module Toolbox > Add > Import from file).
 
     Nothing is preserved: every field comes from the build, thresholds and AppliesTo included.
-    -Preserve <field> asks the portal to keep one field, but do not rely on it: in a test on
-    2026-12-23 changed alert thresholds were replaced all the same. Note your own settings first.
+    For a portal where users tune modules, pass -Preserve DATAPOINT_ALERT_THRESHOLDS, or one other
+    field: Import-LMLogicModuleFromFile takes only one. import-modules.sh takes several. It keeps
+    what was changed in the module itself; note your own settings before you import.
 
 .EXAMPLE
     Connect-LMAccount -AccessId '<id>' -AccessKey '<key>' -AccountName '<portal>'
