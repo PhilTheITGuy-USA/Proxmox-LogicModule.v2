@@ -161,7 +161,10 @@ should also work, but it is not tested yet. If the NetScan report in Step 9 says
 
 ## Step 6: Import the LogicModules
 
-All the files are in the `modules` folder from Step 2. The order is important.
+All the files are in the `modules` folder from Step 2. You can import them one at a time, as shown
+here. Or a script can import all 25 for you: see [Import with a Script](#import-with-a-script-optional).
+
+The order is important.
 
 1. In LogicMonitor, go to **Modules > My Module Toolbox**.
 2. Select **Add > Import from file**.
@@ -169,8 +172,7 @@ All the files are in the `modules` folder from Step 2. The order is important.
    - `Proxmox_VE_Info.json`
    - `addERI_Proxmox_VE_Node.json`
    - `addERI_Proxmox_VE_GuestResource.json`
-4. Import all the other files in the `modules` folder in the same way. To save time, you can use a
-   script for these files. See [Import with a Script](#import-with-a-script-optional).
+4. Import all the other files in the `modules` folder in the same way.
 5. Search for `Proxmox` in **My Module Toolbox**. You should see 25 modules.
 
 You do not need to change any settings in the modules. They start to work after the NetScan adds
@@ -178,8 +180,7 @@ your nodes.
 
 ### Import with a Script (Optional)
 
-The script imports the other 22 files for you. Import the three files in number 3 above first,
-because the script cannot import those.
+The script imports all 25 files for you, in the correct order.
 
 **Important:** The script **replaces** Proxmox VE modules that are already in your portal. If you
 changed alert thresholds in a module itself, those changes are lost. Thresholds that you set on a
@@ -217,8 +218,6 @@ does not work here.
 
    You do not see the key or the token while you type or paste it.
 
-At the end, you should see `22 imported, 0 failed`.
-
 **On Windows:**
 
 1. Open **PowerShell 7**. The older Windows PowerShell does not work.
@@ -238,9 +237,8 @@ At the end, you should see `22 imported, 0 failed`.
    If you have a Bearer token, use `Connect-LMAccount -BearerToken '<token>' -AccountName '<portal name>'`
    for the second command.
 
-At the end, both scripts show a list of three PropertySources. These are the three files you already
-imported, so you do not need to do anything with them. If a line starts with `FAILED`, import that
-file by hand.
+At the end, you should see `25 imported, 0 failed`. If a line has the word `FAILED`, import that file
+by hand, as shown at the start of this step.
 
 ## Step 7: Import the Dashboards
 

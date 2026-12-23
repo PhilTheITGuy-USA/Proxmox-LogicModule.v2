@@ -9,6 +9,11 @@ from the [latest release](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModul
 To re-import a module, import its file again as in
 [Step 6 of the Installation Guide](proxmox-ve-monitoring.md#step-6-import-the-logicmodules).
 
+## Upgrading from v2.8.6
+
+Nothing to import. The import scripts now import all 25 modules. Before, you had to import the three
+PropertySources by hand. The modules, the NetScan and the dashboards are as in v2.8.6.
+
 ## Upgrading from v2.8.5
 
 Nothing to import. This release fixes the import script for Mac and Linux. It refused every token

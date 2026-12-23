@@ -38,8 +38,9 @@ never collide in a portal.
 - `tests/` -- the Docker compile job, `harness.groovy` (mock Proxmox API, stand-in snippets for
   the NetScan smoke test) and `fixtures/` (including `scale.groovy`: 16 nodes, 1,000 guests).
 - `tools/Import-Modules.ps1` -- imports `dist\*.json` through the Logic.Monitor PowerShell module
-  (pwsh 7, a token whose role can manage modules). It cannot import PropertySources: it lists
-  them for the portal's own import.
+  (pwsh 7, a token whose role can manage modules). Its cmdlet has no PropertySource
+  type, so those are posted from inside the module (its private `New-LMHeader` and
+  `Invoke-LMRestMethod`), which a Logic.Monitor update can break.
 - `tools/import-modules.sh` -- the same for a Mac or Linux (user, 2026-12-23), calling the import
   API itself. Keep it to **bash 3.2 and BSD tools** (what macOS ships), LF endings
   (`.gitattributes`), and the token off every command line. A behaviour change goes in both tools;
