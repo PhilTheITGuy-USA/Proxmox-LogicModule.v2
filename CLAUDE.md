@@ -123,7 +123,8 @@ the authority; this is the map.
   never deletes: it reports orphans and address changes in `pve.netscan.report` on the active
   resource, since the portal shows a NetScan's stderr nowhere. With `hostname.source=lm` it
   adopts a device it matches, and the portal's hostname and display name win on every run;
-  adoption also needs the NetScan's *All matching resources* (product page, step 10).
+  adoption also needs the NetScan's *All matching resources*
+  (guide's appendix, *Adopting Resources You Already Monitor*).
 - **Lab facts about NetScans** (S3, 2026-10-26): a manual save of a resource detaches it from its
   NetScan (`scanConfigId` 0 in the audit log) and the NetScan still updates it; the audit log
   records only some of a NetScan's updates, so read the resource; `system.resourceUpdatedOn`
@@ -153,26 +154,29 @@ what the lab has not yet shown. When a layer changes, add a row there, not here.
 ## Documents
 
 - `docs/suite-overview.md` -- the suite-level text (short description, overview, module table,
-  keywords). **The suite is not in the LogicMonitor Exchange** (user, 2026-12-23): no doc may say or
-  imply it is; users get it from this repo's releases.
-- `docs/proxmox-ve-monitoring.md` -- the user-facing product page, in the outline and table
-  formats of LogicMonitor's [VMware vSphere Monitoring](https://www.logicmonitor.com/support/vmware-vsphere-monitoring)
-  article (user, 2026-10-25), without its "Migration from Legacy Modules" section. Keep that
-  outline, write the wording ourselves, keep it in step with the specs, and mark design intent no
-  lab run has confirmed *(not yet verified)*.
+  keywords). Users get the suite from this repo's releases. **No doc mentions LogicMonitor's
+  module marketplace at all**, not even to say the suite is not in it (user, 2026-12-23).
+- `docs/proxmox-ve-monitoring.md` -- the **installation guide** (user, 2026-12-23; it replaced the
+  product page modelled on LogicMonitor's vSphere article): numbered steps from first to last, at a
+  **9th-grade reading level for non-native English readers** -- short sentences, one action per
+  step. How something works goes in its *Appendix: How the Suite Works*, never in the steps. Keep it
+  in step with the specs, and mark design intent no lab run has confirmed *(not yet verified)* (in
+  the steps, plainly: "not tested yet").
+- `docs/proxmox-ve-troubleshooting.md`, `docs/proxmox-ve-upgrading.md` -- split from that page. The
+  three link to each other as siblings, so a release zip carries all three in one folder.
 - `docs/superpowers/specs/` -- the architecture spec (A) and the NetScan spec (N). N tags claims
   **[v1]**, **[vmware]**, **[unverified]** with the spike that settles each, or **[S<n>]** once a
   spike has seen it on the lab.
 - `docs/research/` -- what LogicMonitor's own vSphere (and Nutanix) suites do. Claims are tagged
   **[doc]**, **[script]** or **[inferred]**; keep that tagging. The vSphere NetScan the user
   supplied is LogicMonitor's code: summarise it, never copy it in.
-- `docs/reviews/` -- the LM Exchange readiness review (2026-10-26; never published there), whose numbered gaps the
-  scrub and later fixes refer to ("Exchange review gap 1").
+- `docs/reviews/` -- the readiness review (2026-10-26), whose numbered gaps the
+  scrub and later fixes refer to ("review gap 1").
 - `docs/v1/` -- v1's own documentation, as copied; "v1 DESIGN §7" and the like point there.
 
 **Releases** are `v2.x.y` git tags on `main`, with no CHANGELOG: a release's notes are the
-product page's "Upgrading from v2.x.y" section (what changed, then the steps), and spec §5 gets
-a row for what was verified.
+"Upgrading from v2.x.y" section in `docs/proxmox-ve-upgrading.md` (what changed, then the steps),
+and spec §5 gets a row for what was verified.
 
 Spec edits are dated and attributed to their evidence (a portal check, a live target, the user's
 stated position, a LogicMonitor doc URL, a review); commit messages follow the same style, e.g.

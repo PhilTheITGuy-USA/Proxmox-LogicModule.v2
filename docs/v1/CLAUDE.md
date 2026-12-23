@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A LogicMonitor **LogicModule suite** for Proxmox VE, monitored over its HTTPS JSON API
 (`/api2/json/...`). There is no application here — Groovy scripts are embedded in DataSources and
-executed by a LogicMonitor Collector. The target is a suite publishable to the LM Exchange that
+executed by a LogicMonitor Collector. The target is a publishable suite that
 works unchanged from a single node to a large enterprise cluster; see `docs/DESIGN.md` for the
 parity analysis against LogicMonitor's VMware/Hyper-V/Nutanix suites and the backlog.
 
@@ -301,7 +301,7 @@ true` is set on every multiInstance module and checked by neither the build nor 
 what makes the wildvalue the instance's identity, which is the entire point of the migration-safe
 IDs below. `threshold` is LogicMonitor's `"<op> warn error critical"` string (`"> 90 95 98"`).
 `technicalNotes` carries the per-module rationale shown in the portal; every module has one and
-Exchange review expects it. Of the fourteen modules that discover, ten override `discoveryInterval`
+A module review expects it. Of the fourteen modules that discover, ten override `discoveryInterval`
 to `60m`; the four slow ones — Certificates, Disks, NodeServices, Subscription — state `1440m`
 explicitly, which is also the build default.
 
@@ -392,7 +392,7 @@ Conventionally formatted Groovy, four-space indent, single quotes, explicit `ret
 The scripts are Groovy 4 clean (the Collector's runtime) — no `List.push`/`pop`, `XmlSlurper` or
 `LazyMap` — keep them that way.
 Datapoint names are PascalCase to match LogicMonitor's published suites (`CPUUsagePercent`,
-`DataRateRxMB`, `UsedPercent`) — camelCase would be flagged in Exchange review.
+`DataRateRxMB`, `UsedPercent`) — camelCase would be flagged in review.
 
 **Use `HttpURLConnection`, never `com.santaba.agent.groovyapi.http.HTTP`.** The santaba class is
 Collector-only and would cost us the compile check and the harness (DESIGN §6, item 9).

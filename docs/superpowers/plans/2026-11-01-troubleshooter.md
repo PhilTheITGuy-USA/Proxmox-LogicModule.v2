@@ -136,12 +136,12 @@ out, every session sees its rules. Check `main` out again if the work pauses bef
 **Files:**
 - Modify: `README.md:17` and its module bullets; `CLAUDE.md:7` -- 23 -> 24 modules (the build's `check_doc_counts` checks both)
 - Modify: `docs/proxmox-ve-monitoring.md` -- a "Troubleshooter" subsection opening `## Troubleshooting` (what an instance means, that none means healthy, the eight checks and fixes, the 30-day removal); a row in the DataSource table (~line 596); a new `### Upgrading from v2.2.0` above `### Upgrading from v2.1.1` (what is added; import the module; nothing to change on resources)
-- Modify: `docs/exchange-listing.md` -- a row `| \`Proxmox_VE_Troubleshooter\` | DataSource | 5 min |` and any counts in its text
+- Modify: `docs/suite-overview.md` -- a row `| \`Proxmox_VE_Troubleshooter\` | DataSource | 5 min |` and any counts in its text
 - Modify: the spec §5 *Verification by layer* table -- a row: the troubleshooter, local checks (harness count, compile, lint), portal import and live target not yet
 
 - [ ] **Step 1: Make the edits**; mark the unverified points of A§3.2T *(not yet verified)* on the product page.
 - [ ] **Step 2: Run** `python build/build.py` -- expected success (`check_doc_counts` passes).
-- [ ] **Step 3: Scrub and commit** -- `python ../lab-scrub/check.py` (expected `clean`), then `git commit -am "Docs: the troubleshooter on the product page, README, Exchange listing; spec §5 local checks (2026-11-01)"`.
+- [ ] **Step 3: Scrub and commit** -- `python ../lab-scrub/check.py` (expected `clean`), then `git commit -am "Docs: the troubleshooter on the product page, README, suite overview; spec §5 local checks (2026-11-01)"`.
 
 ### Task 5: Portal import and lab run (with the user)
 

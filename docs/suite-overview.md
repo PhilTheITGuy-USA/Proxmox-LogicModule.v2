@@ -1,10 +1,7 @@
 # Proxmox VE suite overview
 
-**The suite is not in the LogicMonitor Exchange**, and LogicMonitor does not maintain or support
-it. It is distributed only from its repository,
-[github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2).
-This page describes the suite as a whole; the [product page](proxmox-ve-monitoring.md) covers
-setup end to end.
+This page describes the suite as a whole. To install it, follow the
+[Installation Guide](proxmox-ve-monitoring.md). LogicMonitor does not maintain or support the suite.
 
 ## Short description
 
@@ -25,12 +22,12 @@ cluster; it can also add guests as resources. It groups them and sets the catego
 (`ProxmoxVE_Cluster`, `ProxmoxVE_Node`, `ProxmoxVE_Guest`) and the `pve.cluster.role` property
 that the modules apply on. The package has **no `addCategory_*` PropertySource**: the modules
 apply only by those categories and that property, so no module ever applies itself to a
-resource that is not Proxmox. A resource can also be set up by hand, with the properties the
-product page lists.
+resource that is not Proxmox. A resource can also be set up by hand, with the properties
+[the guide's appendix](proxmox-ve-monitoring.md#manually-assigning-properties-to-resources) lists.
 
 **Where to get it.** The [releases](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2/releases)
 carry the modules, the NetScan script, the two dashboards (Proxmox VE, and Proxmox VE
-Infrastructure) and the product page in one zip.
+Infrastructure) and the documentation in one zip.
 
 **Cluster modules** collect once per cluster, on the active resource; a standby resource takes
 over while the active one is down or has lost quorum, and hands back with its alerts cleared,

@@ -144,7 +144,7 @@
 - Modify: `modules/Proxmox_VE_Cluster_SDN.json` (`technicalNotes`: replace "drawn between the nodes (or the bridge the zone rides on) and the guests attached to the VNet" with "drawn between the nodes and the guests attached to the VNet")
 - Modify: `modules/Proxmox_VE_Cluster_Topology.json` (`technicalNotes` Network sentence)
 - Modify: `docs/proxmox-ve-monitoring.md` (module table line ~561 and the topology section's network sentence; mark VLAN reporting *(not yet verified)* until Task 5)
-- Modify: `docs/exchange-listing.md` if it states the network layer
+- Modify: `docs/suite-overview.md` if it states the network layer
 
 - [ ] **Step 1: Write the text.** `Node_Network`'s `technicalNotes` must say: one `/network` call per poll; discovery also reads this node's guest lists and configs hourly (needs `VM.Audit`, which `PVEAuditor` holds); instances are bridges and the VLANs guest NICs use; a VLAN reports its bridge's `Active` and `Healthy`, learned through `datasourceinstanceProps`; both carry `VirtualSwitch` vertices for `Proxmox_VE_Cluster_Topology`, none under `topo.namespace`/`topo.blacklist`; an unused VLAN keeps its instance until deleted by hand. Stay under 4,096 characters.
 
