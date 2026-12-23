@@ -9,6 +9,12 @@ from the [latest release](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModul
 To re-import a module, import its file again as in
 [Step 6 of the Installation Guide](proxmox-ve-monitoring.md#step-6-import-the-logicmodules).
 
+## Upgrading from v2.8.5
+
+Nothing to import. This release fixes the import script for Mac and Linux. It refused every token
+longer than 64 characters with the message `The Access Key is too long`. It now takes LMv1 keys of any
+length, and Bearer tokens. The modules, the NetScan and the dashboards are as in v2.8.5.
+
 ## Upgrading from v2.8.4
 
 Nothing to import. The release zip now has a `tools` folder with scripts that import the modules for

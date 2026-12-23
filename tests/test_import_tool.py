@@ -14,6 +14,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOL = ROOT / "tools" / "import-modules.sh"
 DIST = ROOT / "dist"
 KEY = "aB3%s\\x41{=+$'\"}-_[~^9)!`k"     # characters printf, bash or curl could mangle
+BEARER = "lmb_" + "Qm9+/=_-." * 20
+KEYS = {"value": KEY}
 REPLY = {}
 SEEN = []
 
@@ -28,10 +30,15 @@ class Portal(http.server.BaseHTTPRequestHandler):
         head, data = part[2:-2].split(b"\r\n\r\n", 1)
         path, _, query = self.path.partition("?")
         path = path.removeprefix("/santaba/rest")
-        ident, sig, epoch = self.headers["Authorization"].removeprefix("LMv1 ").split(":")
-        digest = hmac.new(KEY.encode(), b"POST" + epoch.encode() + data + path.encode(), hashlib.sha256)
-        good = (sig == base64.b64encode(digest.hexdigest().encode()).decode() and ident == "id123"
-                and abs(time.time() * 1000 - int(epoch)) < 60000 and self.headers["X-Version"] == "3")
+        kind, _, auth = self.headers["Authorization"].partition(" ")
+        if kind == "Bearer":
+            good = auth in (BEARER, BEARER[4:])
+        else:
+            ident, sig, epoch = auth.split(":")
+            digest = hmac.new(KEYS["value"].encode(), b"POST" + epoch.encode() + data + path.encode(), hashlib.sha256)
+            good = (sig == base64.b64encode(digest.hexdigest().encode()).decode() and ident == "id123"
+                    and abs(time.time() * 1000 - int(epoch)) < 60000)
+        good = good and self.headers["X-Version"] == "3"
         name = json.loads(data)["name"]
         SEEN.append((name, path, query, head.decode()))
         code, text = REPLY.get(name, (200, "{}")) if good else (401, '{"errorMessage":"Authentication failed"}')
@@ -95,8 +102,28 @@ check("a pasted portal address works", code == 0, out)
 code, out = run(LM_PORTAL="evil.example.com")
 check("another site is refused", code == 1 and not SEEN, out)
 
-code, out = run(key="k" * 65)
-check("a key too long to sign with is refused before any request", code == 1 and not SEEN, out)
+single = tmp / "single"; single.mkdir(); shutil.copy(DIST / f"{one}.json", single)
+for length in (1, 48, 63, 64, 65, 100, 300):
+    KEYS["value"] = (KEY * 20)[:length]
+    code, out = run(folder=single, key=KEYS["value"])
+    check(f"an LMv1 key of {length} characters", code == 0 and len(SEEN) == 1, out)
+KEYS["value"] = KEY
+code, out = run(folder=single, key=BEARER, LM_ACCESS_ID="")
+check("a Bearer token with no Access ID", code == 0 and "a Bearer token" in out, out)
+code, out = run(folder=single, key=BEARER)
+check("a Bearer token is recognised although an Access ID was given", code == 0, out)
+code, out = run(folder=single, key="Bearer " + BEARER[4:], LM_ACCESS_ID="")
+check("a Bearer token without the lmb_ start, pasted with the word Bearer", code == 0, out)
+code, out = run(folder=single, key='x"y', LM_ACCESS_ID="")
+check("a Bearer token that would break curl's settings is refused", code == 1 and not SEEN, out)
+argv = (tmp / "argv").read_text()
+check("a Bearer token stays off the command line", BEARER[4:] not in argv)
+typed = subprocess.run(["bash", str(TOOL), str(single)], input=f"acme\n\n{BEARER}\n", capture_output=True, text=True,
+                       env={**{k: v for k, v in os.environ.items() if not k.startswith("LM_")}, "PATH": f"{shim}:{os.environ['PATH']}"})
+check("the questions, answered with a Bearer token", typed.returncode == 0, typed.stdout + typed.stderr)
+typed = subprocess.run(["bash", str(TOOL), str(single)], input=f"acme\nid123\n{KEY}\n", capture_output=True, text=True,
+                       env={**{k: v for k, v in os.environ.items() if not k.startswith("LM_")}, "PATH": f"{shim}:{os.environ['PATH']}"})
+check("the questions, answered with an LMv1 token", typed.returncode == 0, typed.stdout + typed.stderr)
 code, out = run(key="wrong")
 check("a refused token stops at the first module", code == 1 and len(SEEN) == 1 and "HTTP 401 Authentication failed" in out, out)
 code, out = run(replies={one: (400, '{"errorMessage":"bad module"}')})

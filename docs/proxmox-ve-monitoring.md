@@ -184,8 +184,9 @@ because the script cannot import those.
 **Important:** The script **replaces** Proxmox VE modules that are already in your portal. If you
 changed alert thresholds in them, your changes are lost.
 
-You need an **LMv1** API token from a LogicMonitor user who can add modules. The token from Step 5
-can only read, so it does not work here.
+You need an API token from a LogicMonitor user who can add modules. You can use an **LMv1** token
+(an Access ID and an Access Key) or a **Bearer** token. The token from Step 5 can only read, so it
+does not work here.
 
 **On a Mac or Linux:**
 
@@ -202,8 +203,12 @@ can only read, so it does not work here.
    bash tools/import-modules.sh
    ```
 
-4. Enter your portal name, Access ID and Access Key when the script asks for them. You do not see
-   the key while you type or paste it.
+4. Enter your portal name when the script asks for it.
+5. Enter your token:
+   - **LMv1 token:** enter the Access ID, then the Access Key.
+   - **Bearer token:** press Return when the script asks for the Access ID. Then enter the token.
+
+   You do not see the key or the token while you type or paste it.
 
 This script passed its tests on a Mac, but it is not tested with a real portal yet. If it does not
 work, import the files by hand.
@@ -220,6 +225,9 @@ work, import the files by hand.
    Unblock-File .\tools\Import-Modules.ps1
    .\tools\Import-Modules.ps1
    ```
+
+   If you have a Bearer token, use `Connect-LMAccount -BearerToken '<token>' -AccountName '<portal name>'`
+   for the second command.
 
 At the end, both scripts show a list of three PropertySources. These are the three files you already
 imported, so you do not need to do anything with them. If a line starts with `FAILED`, import that

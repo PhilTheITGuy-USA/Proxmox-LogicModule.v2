@@ -51,7 +51,7 @@ To import the modules with a script instead of one at a time, use an API token t
 modules:
 
 - **Mac or Linux:** `bash tools/import-modules.sh`. It needs nothing extra installed, and asks for
-  your portal name and an LMv1 token.
+  your portal name and an LMv1 or Bearer token.
 - **Windows:** in PowerShell 7, `Connect-LMAccount` (Logic.Monitor module), then
   `.\tools\Import-Modules.ps1` in the same window.
 
