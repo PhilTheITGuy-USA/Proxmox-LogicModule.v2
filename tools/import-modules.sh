@@ -9,10 +9,13 @@
 #                or, in the repository, the built dist/.
 #   --preserve   comma-separated fields to keep from the modules already in the portal, for example
 #                DATAPOINT_ALERT_THRESHOLDS,APPLIES_TO_SCRIPT. Default: keep nothing, so every field
-#                comes from the files, thresholds and AppliesTo included.
+#                comes from the files, thresholds and AppliesTo included. This is about changes
+#                made in the module itself: an import leaves thresholds set on a group or a resource
+#                alone, with or without it.
 #
-# It asks for the portal name and an LMv1 API token, whose role must be able to manage modules. To
-# skip the questions, set LM_PORTAL, LM_ACCESS_ID and LM_ACCESS_KEY.
+# It asks for the portal name and an API token, whose role must be able to manage modules: an LMv1
+# token (Access ID and Access Key), or a Bearer token, which has no Access ID. To skip the questions,
+# set LM_PORTAL, LM_ACCESS_ID (none for a Bearer token) and LM_ACCESS_KEY (the key or the Bearer token).
 #
 # DataSources and TopologySources are imported. PropertySources are listed at the end for the
 # portal's own import (Modules > My Module Toolbox > Add > Import from file).
@@ -23,7 +26,7 @@ set -u
 export LC_ALL=C
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
-usage() { sed -n '3,21s/^# \{0,1\}//p' "$0"; }
+usage() { sed -n '3,23s/^# \{0,1\}//p' "$0"; }
 
 folder=''
 preserve=''
@@ -36,7 +39,18 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+# The API takes one fieldsToPreserve per field and refuses a comma-separated list. Its field names,
+# from the portal's own error message, are checked here so that a typing mistake stops at once.
+fields='NAME APPLIES_TO_SCRIPT COLLECTION_INTERVAL ACTIVE_DISCOVERY_INTERVAL ACTIVE_DISCOVERY_FILTERS
+MODULE_GROUP DISPLAY_NAME USE_WILD_VALUE_AS_UUID DATAPOINT_ALERT_THRESHOLDS TAGS'
 case "$preserve" in *[!A-Z_,]*) die "--preserve takes field names and commas only: $preserve" ;; esac
+query='handleConflict=FORCE_OVERWRITE'
+for field in ${preserve//,/ }; do
+    case " ${fields//$'\n'/ } " in
+        *" $field "*) query="$query&fieldsToPreserve=$field" ;;
+        *) die "--preserve does not know $field. It takes: $fields" ;;
+    esac
+done
 if [ -z "$folder" ]; then
     # In the repository modules/ is source code, so only a folder without the build uses it.
     root="$(dirname "$0")/.."
@@ -64,8 +78,11 @@ portal=${LM_PORTAL:-}
 access_id=${LM_ACCESS_ID:-}
 access_key=${LM_ACCESS_KEY:-}
 [ -n "$portal" ] || read -r -p 'Portal name (the part before .logicmonitor.com): ' portal
-[ -n "$access_id" ] || read -r -p 'Access ID: ' access_id
-[ -n "$access_key" ] || { read -r -s -p 'Access Key (not shown as you type): ' access_key; echo; }
+if [ -z "$access_key" ]; then
+    [ -n "$access_id" ] || read -r -p 'Access ID (for a Bearer token, just press Return): ' access_id
+    read -r -s -p 'Access Key or Bearer token (not shown as you type): ' access_key
+    echo
+fi
 
 portal=${portal#https://}
 portal=${portal%%/*}
@@ -75,9 +92,17 @@ case "$host" in
     *.logicmonitor.com|*.lmgov.us) ;;
     *) die "Not a LogicMonitor portal: $portal" ;;
 esac
-case "$access_id" in ''|*[!A-Za-z0-9_-]*) die 'The Access ID is empty or has characters it cannot have' ;; esac
-[ -n "$access_key" ] || die 'The Access Key is empty'
-[ ${#access_key} -le 64 ] || die 'The Access Key is too long: copy it again'
+[ -n "$access_key" ] || die 'The Access Key or Bearer token is empty'
+case "$access_id" in *[!A-Za-z0-9_-]*) die 'The Access ID has characters it cannot have' ;; esac
+access_key=${access_key#Bearer }
+# LogicMonitor's Bearer tokens start with lmb_. One needs no Access ID, so ignore any given.
+case "$access_key" in lmb_*) access_id='' ;; esac
+if [ -n "$access_id" ]; then
+    token_kind='an LMv1 token'
+else
+    token_kind='a Bearer token'
+    case "$access_key" in *[[:space:]\"\\]*) die 'The Bearer token has characters it cannot have: copy it again' ;; esac
+fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/lm-import.XXXXXX") || exit 1
 trap 'rm -rf "$work"' EXIT
@@ -86,10 +111,21 @@ trap 'exit 130' INT TERM
 # HMAC-SHA256 of stdin, as lowercase hex. Built from plain SHA-256 rather than openssl's -hmac,
 # which would put the key on a command line that every user of the machine can read.
 hmac_hex() {
-    local key=$1 inner='' outer='' i code
+    local key=$1 inner='' outer='' i code hex
+    local codes=()
+    if [ ${#key} -gt 64 ]; then
+        # HMAC replaces a key longer than its 64-byte block with the key's own hash.
+        for hex in $(printf '%s' "$key" | openssl dgst -sha256 -binary | od -An -v -tx1); do
+            codes+=("0x$hex")
+        done
+    else
+        for ((i = 0; i < ${#key}; i++)); do
+            printf -v code '%d' "'${key:i:1}"
+            codes+=("$code")
+        done
+    fi
     for ((i = 0; i < 64; i++)); do
-        code=0
-        [ $i -ge ${#key} ] || printf -v code '%d' "'${key:i:1}"
+        code=${codes[i]:-0}
         printf -v inner '%s\\x%02x' "$inner" $((code ^ 0x36))
         printf -v outer '%s\\x%02x' "$outer" $((code ^ 0x5c))
     done
@@ -101,15 +137,19 @@ hmac_hex() {
 
 # import_file FILE TYPE: sets $status to the HTTP code and leaves the reply in $work/reply.
 import_file() {
-    local path="/setting/$2/importjson" query='handleConflict=FORCE_OVERWRITE' epoch signature
-    [ -z "$preserve" ] || query="fieldsToPreserve=${preserve//,/%2C}&$query"
-    epoch=$(date +%s)000
-    # LMv1: the hex digest, not the raw one, is what goes into base64.
-    signature=$({ printf 'POST%s' "$epoch"; cat "$1"; printf '%s' "$path"; } |
-        hmac_hex "$access_key" | openssl base64 -A)
+    local path="/setting/$2/importjson" epoch signature auth
+    if [ -n "$access_id" ]; then
+        epoch=$(date +%s)000
+        # LMv1: the hex digest, not the raw one, is what goes into base64.
+        signature=$({ printf 'POST%s' "$epoch"; cat "$1"; printf '%s' "$path"; } |
+            hmac_hex "$access_key" | openssl base64 -A)
+        auth="LMv1 $access_id:$signature:$epoch"
+    else
+        auth="Bearer $access_key"
+    fi
     : > "$work/reply"
     # The header goes in on stdin, off the command line, for the same reason as the key.
-    status=$(printf 'header = "Authorization: LMv1 %s:%s:%s"\n' "$access_id" "$signature" "$epoch" |
+    status=$(printf 'header = "Authorization: %s"\n' "$auth" |
         curl -sS -K - -H 'X-Version: 3' --max-time 120 -o "$work/reply" -w '%{http_code}' \
             -F "file=@\"$1\"" "https://$host/santaba/rest$path?$query" 2> "$work/error") || status=000
 }
@@ -122,6 +162,7 @@ reason() {
     printf 'HTTP %s %s\n' "$status" "$text"
 }
 
+printf 'Connecting to %s with %s\n' "$host" "$token_kind"
 imported=0
 failed=0
 by_hand=''
@@ -149,7 +190,7 @@ for file in "$folder"/*.json; do
     printf 'FAILED    %s: %s\n' "$name" "$(reason)" >&2
     # Every other module would fail in the same way.
     case "$status" in
-        401) die 'Stopped: LogicMonitor refused the token. Check the Access ID, the Access Key and the clock of this computer.' ;;
+        401) die 'Stopped: LogicMonitor refused the token. Check the Access ID, the key or Bearer token, and the clock of this computer.' ;;
         403) die 'Stopped: the role of this token cannot manage modules.' ;;
         000) die "Stopped: no connection to $host." ;;
     esac
