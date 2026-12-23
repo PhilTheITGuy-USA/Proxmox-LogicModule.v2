@@ -23,9 +23,14 @@ Proxmox VE 9.2 lab cluster. The architecture spec's §5
 
 ## Install
 
-- **Downloaded the release?** Install the modules from its `dist/` folder.
+**These modules are not in the LogicMonitor Exchange**, and LogicMonitor does not maintain or
+support them. Get them from this repository and import the files into your portal:
+
+- **Downloaded the [release](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2/releases) zip?**
+  Import the modules from its `modules/` folder. The
+  dashboards are in `dashboards/` and the NetScan script in `netscan/`.
 - **Downloaded the repo?** Run `python build/build.py` first, then install from the `dist/` folder
-  it creates. The `modules/` folder is source code, not importable modules.
+  it creates. The repo's own `modules/` folder is source code, not importable modules.
 
 See [`docs/proxmox-ve-monitoring.md`](docs/proxmox-ve-monitoring.md): the Proxmox API token,
 the LogicMonitor API user for duplicate checking, and the NetScan's properties.

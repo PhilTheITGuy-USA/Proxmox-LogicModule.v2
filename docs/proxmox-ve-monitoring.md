@@ -5,7 +5,12 @@
 > designed to behave in a setup that cluster does not have, such as Ceph, replication or a
 > cluster address.
 
-LogicMonitor monitors Proxmox VE clusters and standalone hosts out of the box through the Proxmox
+> **Not in the LogicMonitor Exchange.** These LogicModules are not published in the Exchange or
+> built into LogicMonitor, and LogicMonitor does not maintain or support them. Download them from
+> [github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2)
+> and import them into your portal.
+
+With this suite, LogicMonitor monitors Proxmox VE clusters and standalone hosts through the Proxmox
 VE REST API. One NetScan per cluster creates a resource for the cluster, one for each node and,
 if you choose, one for each guest, groups them, and gives them the properties the LogicModules
 apply on. Cluster-wide health, storage, Ceph, backups and every guest's hypervisor metrics are
@@ -34,9 +39,9 @@ Designed for up to 10 clusters of 16 nodes and 1,000 guests each. *(not yet veri
 
 ## Setup Requirements
 
-- The Proxmox VE LogicModules (see [LogicModules in Package](#proxmox-ve-logicmodules-in-package))
-- The NetScan script and the dashboards, which LM Exchange does not carry (see
-  [Getting the NetScan Script and Dashboards](#getting-the-netscan-script-and-dashboards))
+- The Proxmox VE LogicModules, the NetScan script and the dashboards, downloaded from the suite's
+  repository (see [Getting the Files](#getting-the-files) and
+  [LogicModules in Package](#proxmox-ve-logicmodules-in-package))
 - A Collector at version 32.400 or later, which the Enhanced Script NetScan requires
 - HTTPS access from that Collector to port 8006 on **every** node, not only the API address:
   each node's modules ask that node directly
@@ -61,17 +66,21 @@ Designed for up to 10 clusters of 16 nodes and 1,000 guests each. *(not yet veri
 guest's configuration, or the guest's name, as the hostname, and reports that it did. VM Health
 leaves `AgentResponding` empty (No Data) rather than reading 0, and `Paused` still reports.
 
-### Getting the NetScan Script and Dashboards
+### Getting the Files
 
-LM Exchange carries LogicModules only. The NetScan script and the two dashboards come from the
-suite's repository, [github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2):
+The suite is not in the LogicMonitor Exchange, so nothing here can be installed from **Modules >
+Exchange**. Every file comes from the suite's repository, [github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2).
+Download the zip from its [latest release](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2/releases/latest), or clone the repository and run
+`python build/build.py`:
 
-| File | Where in the repository |
-|---|---|
-| `Proxmox_VE_NetScan.groovy` | `dist/netscan/`, after `python build/build.py` |
-| `Proxmox_VE.json`, `Proxmox_VE_Infrastructure.json` (dashboards) | `dashboards/`, or `dist/dashboards/` after the build |
+| File | In the release zip | In the repository, after the build |
+|---|---|---|
+| The LogicModules (`*.json`) | `modules/` | `dist/` |
+| `Proxmox_VE.json`, `Proxmox_VE_Infrastructure.json` (dashboards) | `dashboards/` | `dist/dashboards/` |
+| `Proxmox_VE_NetScan.groovy` | `netscan/` | `dist/netscan/` |
 
-The build also writes every module's JSON to `dist/`, for a portal without LM Exchange access.
+**Note:** The repository's own `modules/` folder is source code, which a portal cannot import.
+
 Without the NetScan, the modules apply only to resources you categorise by hand (see
 [Manually Assigning Properties to Resources](#manually-assigning-properties-to-resources)).
 
@@ -241,7 +250,7 @@ resource either way.
 
 9. Under **Script**, select **Embed a Groovy script** and paste the NetScan script,
    `Proxmox_VE_NetScan.groovy` (see
-   [Getting the NetScan Script and Dashboards](#getting-the-netscan-script-and-dashboards)).
+   [Getting the Files](#getting-the-files)).
 
    **Warning:** Do not edit the script. Change its behaviour only through the properties above.
 
@@ -432,6 +441,12 @@ Import in this order, so that each module finds what it depends on:
 
 The modules apply by category and `pve.cluster.role`, so nothing else needs to be set on the
 resources the NetScan creates.
+
+### Upgrading from v2.8.2
+
+Nothing to import: this release corrects the documentation, which now says that the suite is not in
+the LogicMonitor Exchange and where to get it (see [Getting the Files](#getting-the-files)). The
+modules, the NetScan and the dashboards are as in v2.8.2.
 
 ### Upgrading from v2.8.1
 
@@ -970,7 +985,7 @@ so no module replaces another.
 SSH) as for any resource; its hypervisor metrics stay with the cluster modules.
 
 **Proxmox VE Dashboards** (from the repository; see
-[Getting the NetScan Script and Dashboards](#getting-the-netscan-script-and-dashboards))
+[Getting the Files](#getting-the-files))
 
 | Dashboard | File | Shows |
 |---|---|---|

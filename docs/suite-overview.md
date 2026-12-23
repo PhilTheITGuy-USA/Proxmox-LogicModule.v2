@@ -1,10 +1,10 @@
-# LM Exchange listing -- Proxmox VE
+# Proxmox VE suite overview
 
-Text for submitting the suite to LogicMonitor Exchange (Exchange readiness review gap 2,
-2026-10-27). Exchange shows each module's own name, description, technical notes and keywords,
-which the modules already carry; this file holds the suite-level text, for wherever the
-submission asks for a description of the whole package, and the checks to make before
-submitting.
+**The suite is not in the LogicMonitor Exchange**, and LogicMonitor does not maintain or support
+it. It is distributed only from its repository,
+[github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2).
+This page describes the suite as a whole; the [product page](proxmox-ve-monitoring.md) covers
+setup end to end.
 
 ## Short description
 
@@ -28,10 +28,9 @@ apply only by those categories and that property, so no module ever applies itse
 resource that is not Proxmox. A resource can also be set up by hand, with the properties the
 product page lists.
 
-**What Exchange does not carry.** The NetScan script and the two dashboards (Proxmox VE, and
-Proxmox VE Infrastructure) come from the suite's repository,
-[github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2),
-together with the product page that covers setup end to end.
+**Where to get it.** The [releases](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2/releases)
+carry the modules, the NetScan script, the two dashboards (Proxmox VE, and Proxmox VE
+Infrastructure) and the product page in one zip.
 
 **Cluster modules** collect once per cluster, on the active resource; a standby resource takes
 over while the active one is down or has lost quorum, and hands back with its alerts cleared,
@@ -107,15 +106,3 @@ spec's §5 records what each test showed.
 Keywords: proxmox, pve, proxmox ve, hypervisor, virtualization, cluster, node, qemu, lxc, vm,
 container, ceph, storage, backup, snapshot, replication, topology, quorum, ha, health score, guest agent,
 troubleshooter.
-
-## Before submitting
-
-- [x] The repository is **public** (confirmed 2026-11-05). The listing and the product page both
-      send readers there.
-- [ ] `python ../lab-scrub/check.py` is clean, and the repo's history holds no lab details
-      (rewritten 2026-10-27).
-- [ ] Every module is imported from the current build and collecting; the portal's copies are
-      the ones published.
-- [ ] Exchange has no other module of these names (checked 2026-10-27: none).
-- [ ] Publish the PropertySources before the TopologySource, the order the product page gives
-      for import.
