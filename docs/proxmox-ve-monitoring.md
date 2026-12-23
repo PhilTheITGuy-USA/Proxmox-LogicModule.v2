@@ -263,7 +263,17 @@ before you continue.
          <one resource for each node>
    ```
 
-   For a single host, the group is named `Host - <node name>`, and the host is directly inside it.
+   **Only if your server was never part of a cluster**, you see this instead. There is no `Nodes`
+   group:
+
+   ```
+   Proxmox VE
+     Host - <node name>
+       <your node>
+   ```
+
+   A cluster always has the `Nodes` group, even if it has only one node. If you add guests in
+   Step 11, you also see a `Guests` group.
 
 3. Check that every node is in the list and does not show as down. A new resource can need a few
    minutes.
