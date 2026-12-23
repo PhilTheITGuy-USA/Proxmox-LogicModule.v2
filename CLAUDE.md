@@ -152,8 +152,9 @@ what the lab has not yet shown. When a layer changes, add a row there, not here.
 
 ## Documents
 
-- `docs/exchange-listing.md` -- the suite-level text for the LM Exchange submission (short
-  description, overview, module table, keywords) and the checks to make before submitting.
+- `docs/suite-overview.md` -- the suite-level text (short description, overview, module table,
+  keywords). **The suite is not in the LogicMonitor Exchange** (user, 2026-12-23): no doc may say or
+  imply it is; users get it from this repo's releases.
 - `docs/proxmox-ve-monitoring.md` -- the user-facing product page, in the outline and table
   formats of LogicMonitor's [VMware vSphere Monitoring](https://www.logicmonitor.com/support/vmware-vsphere-monitoring)
   article (user, 2026-10-25), without its "Migration from Legacy Modules" section. Keep that
@@ -165,7 +166,7 @@ what the lab has not yet shown. When a layer changes, add a row there, not here.
 - `docs/research/` -- what LogicMonitor's own vSphere (and Nutanix) suites do. Claims are tagged
   **[doc]**, **[script]** or **[inferred]**; keep that tagging. The vSphere NetScan the user
   supplied is LogicMonitor's code: summarise it, never copy it in.
-- `docs/reviews/` -- the LM Exchange readiness review (2026-10-26), whose numbered gaps the
+- `docs/reviews/` -- the LM Exchange readiness review (2026-10-26; never published there), whose numbered gaps the
   scrub and later fixes refer to ("Exchange review gap 1").
 - `docs/v1/` -- v1's own documentation, as copied; "v1 DESIGN §7" and the like point there.
 

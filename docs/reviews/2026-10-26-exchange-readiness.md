@@ -1,5 +1,8 @@
 # LM Exchange readiness review (2026-10-26)
 
+> **The suite is not in the LogicMonitor Exchange** (2026-12-23). This is a dated record of a
+> readiness check; the listing text it mentions is now `docs/suite-overview.md`.
+
 Checked against the `logicmonitor-modules` skill's Exchange checklist (`suite-design.md` §10):
 all 19 built modules in `dist/` and both dashboards, by script where the check is mechanical and
 by reading where it is not. **Nothing was changed.** Status: saved for the next session (user,
@@ -35,7 +38,7 @@ by reading where it is not. **Nothing was changed.** Status: saved for the next 
    *Decided 2026-10-27 (user): a public GitHub repo,* so the scrub below comes first. *Done
    2026-10-27, except going public (user: not yet): the product page's "Getting the NetScan
    Script and Dashboards" names the repo and the files; the lab details are scrubbed (below).*
-2. **No `addCategory_*` self-application.** *Stated 2026-10-27 in every category-applied module's notes, on the product page, and in the listing text (`docs/exchange-listing.md`).* The modules apply by the categories and roles the
+2. **No `addCategory_*` self-application.** *Stated 2026-10-27 in every category-applied module's notes, on the product page, and in the listing text (now `docs/suite-overview.md`).* The modules apply by the categories and roles the
    NetScan sets (the approved design); the product page covers manual adds. State it plainly in
    the listing and in one line of each module's notes, since a reviewer will ask.
 3. ~~**No privilege note in 8 modules' technical notes:**~~ *Added 2026-10-27.* Cluster GuestPerformance, GuestStatus,
