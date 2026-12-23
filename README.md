@@ -55,8 +55,7 @@ modules:
 - **Windows:** in PowerShell 7, `Connect-LMAccount` (Logic.Monitor module), then
   `.\tools\Import-Modules.ps1` in the same window.
 
-Both **overwrite** modules of the same name, and both list the PropertySources at the end for you to
-import through the portal. The NetScan script is `dist/netscan/Proxmox_VE_NetScan.groovy`.
+Both import every module, and both **overwrite** modules of the same name. The NetScan script is `dist/netscan/Proxmox_VE_NetScan.groovy`.
 
 ## Repository
 

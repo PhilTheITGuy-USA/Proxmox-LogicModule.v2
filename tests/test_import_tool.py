@@ -80,16 +80,18 @@ for f in shim.iterdir(): f.chmod(0o755)
 
 kinds = {json.loads(f.read_text(encoding="utf-8"))["name"]: json.loads(f.read_text(encoding="utf-8"))["type"]
          for f in DIST.glob("*.json")}
-want = {(n, {0: "/setting/datasources/importjson", 9: "/setting/topologysources/importjson"}[t])
-        for n, t in kinds.items() if t in (0, 9)}
+ENDPOINT = {5: "/setting/propertyrules/importjson", 0: "/setting/datasources/importjson", 9: "/setting/topologysources/importjson"}
+want = {(n, ENDPOINT[t]) for n, t in kinds.items()}
 one = next(n for n, t in sorted(kinds.items()) if t == 0)
 
 code, out = run()
-check("every DataSource and TopologySource goes to its own endpoint, signed",
+check("every module goes to the endpoint of its type, signed",
       code == 0 and {s[:2] for s in SEEN} == want and len(SEEN) == len(want), out)
 check("overwrites by default", all(s[2] == "handleConflict=FORCE_OVERWRITE" for s in SEEN), SEEN[:1])
 check("the upload keeps its .json file name", all('.json"' in s[3] for s in SEEN), SEEN[:1])
-check("PropertySources are listed for the portal", all(f"{n}.json" in out for n, t in kinds.items() if t == 5), out)
+order = [list(ENDPOINT.values()).index(s[1]) for s in SEEN]
+check("PropertySources first, the TopologySource last", order == sorted(order) and set(order) == {0, 1, 2}, order)
+check("the count covers every module", f"{len(kinds)} imported, 0 failed" in out, out)
 argv = (tmp / "argv").read_text()
 check("key and signature stay off the command line", KEY not in argv and "LMv1" not in argv)
 
@@ -136,7 +138,7 @@ check("the questions, answered with an LMv1 token", typed.returncode == 0, typed
 code, out = run(key="wrong")
 check("a refused token stops at the first module", code == 1 and len(SEEN) == 1 and "HTTP 401 Authentication failed" in out, out)
 code, out = run(replies={one: (400, '{"errorMessage":"bad module"}')})
-check("one failure is reported and the rest go on", code == 1 and len(SEEN) == len(want) and f"{one}: HTTP 400 bad module" in out, out)
+check("one failure is reported and the rest go on", code == 1 and len(SEEN) == len(want) and f"{one}: HTTP 400 bad module" in out and "by hand" in out, out)
 code, out = run(replies={one: (200, '{"errorMessage":"no","errorCode":1}')})
 check("an error inside HTTP 200 is a failure", code == 1 and f"FAILED    {one}" in out, out)
 code, out = run(replies={one: (429, "{}")})

@@ -17,8 +17,8 @@
 # token (Access ID and Access Key), or a Bearer token, which has no Access ID. To skip the questions,
 # set LM_PORTAL, LM_ACCESS_ID (none for a Bearer token) and LM_ACCESS_KEY (the key or the Bearer token).
 #
-# DataSources and TopologySources are imported. PropertySources are listed at the end for the
-# portal's own import (Modules > My Module Toolbox > Add > Import from file).
+# It imports the PropertySources first, then the DataSources, then the TopologySource, so that each
+# module finds what it depends on.
 #
 # Kept to bash 3.2 and BSD tools, which is what macOS has.
 
@@ -165,39 +165,35 @@ reason() {
 printf 'Connecting to %s with %s\n' "$host" "$token_kind"
 imported=0
 failed=0
-by_hand=''
-for file in "$folder"/*.json; do
-    name=$(basename "$file" .json)
-    case "$(module_type "$file")" in
-        0) type=datasources ;;
-        9) type=topologysources ;;
-        *) by_hand="$by_hand  $file
-"; continue ;;
-    esac
-    for try in 1 2 3; do
-        import_file "$file" "$type"
-        [ "$status" = 429 ] && [ $try -lt 3 ] || break
-        echo 'LogicMonitor asked to slow down; waiting 30 seconds'
-        sleep 30
+# The API calls PropertySources propertyrules.
+for kind in 5:propertyrules 0:datasources 9:topologysources; do
+    for file in "$folder"/*.json; do
+        [ "$(module_type "$file")" = "${kind%%:*}" ] || continue
+        type=${kind#*:}
+        name=$(basename "$file" .json)
+        for try in 1 2 3; do
+            import_file "$file" "$type"
+            [ "$status" = 429 ] && [ $try -lt 3 ] || break
+            echo 'LogicMonitor asked to slow down; waiting 30 seconds'
+            sleep 30
+        done
+        # An error can also come back as HTTP 200 with an errorMessage in the reply.
+        if [ "${status:0:1}" = 2 ] && ! grep -q '"errorMessage" *: *"[^"]' "$work/reply"; then
+            imported=$((imported + 1))
+            printf 'imported  %-16s %s\n' "$type" "$name"
+            continue
+        fi
+        failed=$((failed + 1))
+        printf 'FAILED    %s: %s\n' "$name" "$(reason)" >&2
+        # Every other module would fail in the same way.
+        case "$status" in
+            401) die 'Stopped: LogicMonitor refused the token. Check the Access ID, the key or Bearer token, and the clock of this computer.' ;;
+            403) die 'Stopped: the role of this token cannot manage modules.' ;;
+            000) die "Stopped: no connection to $host." ;;
+        esac
     done
-    # An error can also come back as HTTP 200 with an errorMessage in the reply.
-    if [ "${status:0:1}" = 2 ] && ! grep -q '"errorMessage" *: *"[^"]' "$work/reply"; then
-        imported=$((imported + 1))
-        printf 'imported  %-16s %s\n' "$type" "$name"
-        continue
-    fi
-    failed=$((failed + 1))
-    printf 'FAILED    %s: %s\n' "$name" "$(reason)" >&2
-    # Every other module would fail in the same way.
-    case "$status" in
-        401) die 'Stopped: LogicMonitor refused the token. Check the Access ID, the key or Bearer token, and the clock of this computer.' ;;
-        403) die 'Stopped: the role of this token cannot manage modules.' ;;
-        000) die "Stopped: no connection to $host." ;;
-    esac
 done
 
 printf '\n%s imported, %s failed\n' $imported $failed
-if [ -n "$by_hand" ]; then
-    printf '\nImport these PropertySources in the portal (Modules > My Module Toolbox > Add > Import from file):\n%s' "$by_hand"
-fi
+[ $failed -eq 0 ] || echo 'Import each FAILED module by hand: Modules > My Module Toolbox > Add > Import from file'
 [ $failed -eq 0 ]

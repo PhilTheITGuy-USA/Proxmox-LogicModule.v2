@@ -7,9 +7,10 @@
     Uses the community Logic.Monitor PowerShell module (PowerShell 7+, from the PowerShell
     Gallery): run Connect-LMAccount first, with a token whose role can Manage modules.
 
-    Import-LMLogicModuleFromFile takes DataSources and TopologySources. It has no PropertySource
-    type, so the suite's PropertySources (Proxmox_VE_Info, addERI_*) are listed at the end for
-    the portal's own import (Modules > My Module Toolbox > Add > Import from file).
+    It imports the PropertySources first, then the DataSources, then the TopologySource, so that
+    each module finds what it depends on. Import-LMLogicModuleFromFile has no PropertySource type,
+    so those go to the same import API through the module's own signing code. A module that
+    fails is listed at the end, for the portal's own import.
 
     Nothing is preserved: every field comes from the build, thresholds and AppliesTo included.
     For a portal where users tune modules, pass -Preserve DATAPOINT_ALERT_THRESHOLDS, or one other
@@ -38,33 +39,51 @@ if (-not $Dist) {
 }
 if (-not (Test-Path (Join-Path $Dist '*.json'))) { throw "No module files in $Dist. In the repository, run python build/build.py first." }
 
-# LogicMonitor's module type ids, as the build writes them: 0 DataSource, 5 PropertySource,
-# 9 TopologySource.
-$types = @{ 0 = 'datasources'; 9 = 'topologysources' }
-$byHand = @()
-$failed = @()
+# What Import-LMLogicModuleFromFile does, for the type its -Type refuses. It runs inside the module,
+# where the login and the signing code are; LogicMonitor signs the file, not the multipart body.
+$importPropertySource = {
+    [CmdletBinding()]
+    param([string]$FilePath, [string]$Preserve)
+    if (-not $Script:LMAuth.Valid) { throw 'Run Connect-LMAccount first' }
+    $path = '/setting/propertyrules/importjson'
+    $query = '?handleConflict=FORCE_OVERWRITE' + ($Preserve ? "&fieldsToPreserve=$Preserve" : '')
+    $headers = New-LMHeader -Auth $Script:LMAuth -Method 'POST' -ResourcePath $path -Data (Get-Content -Path $FilePath -Raw)
+    $uri = "https://$($Script:LMAuth.Portal).$(Get-LMPortalURI)$path$query"
+    Invoke-LMRestMethod -CallerPSCmdlet $PSCmdlet -Uri $uri -Method 'POST' -Headers $headers[0] -WebSession $headers[1] -Form @{ file = Get-Item $FilePath }
+}
 
-Get-ChildItem -Path $Dist -Filter '*.json' | Sort-Object Name | ForEach-Object {
+# LogicMonitor's module type ids, as the build writes them, in the order to import them.
+$types = [ordered]@{ '5' = 'propertyrules'; '0' = 'datasources'; '9' = 'topologysources' }
+$modules = Get-ChildItem -Path $Dist -Filter '*.json' | Sort-Object Name | ForEach-Object {
     $module = Get-Content -Path $_.FullName -Raw | ConvertFrom-Json
-    $type = $types[[int]$module.type]
-    if (-not $type) {
-        $byHand += $_.Name
-        return
-    }
-    try {
-        $arguments = @{ FilePath = $_.FullName; Type = $type; Format = 'json'; HandleConflict = 'FORCE_OVERWRITE' }
-        if ($Preserve) { $arguments.FieldsToPreserve = $Preserve }
-        Import-LMLogicModuleFromFile @arguments | Out-Null
-        Write-Host ('imported  {0,-16} {1}' -f $type, $module.name)
-    } catch {
-        $failed += $_.Name
-        Write-Warning ('FAILED    {0}: {1}' -f $module.name, $_.Exception.Message)
+    if ("$($module.type)" -notin $types.Keys) { throw "$($_.FullName) is not a built module" }
+    [pscustomobject]@{ Name = $module.name; Type = $types["$($module.type)"]; Path = $_.FullName }
+}
+
+$failed = @()
+foreach ($type in $types.Values) {
+    foreach ($module in $modules | Where-Object Type -eq $type) {
+        try {
+            if ($type -eq 'propertyrules') {
+                $reply = & (Get-Module Logic.Monitor) $importPropertySource -FilePath $module.Path -Preserve $Preserve -ErrorAction Stop
+            } else {
+                $arguments = @{ FilePath = $module.Path; Type = $type; Format = 'json'; HandleConflict = 'FORCE_OVERWRITE' }
+                if ($Preserve) { $arguments.FieldsToPreserve = $Preserve }
+                $reply = Import-LMLogicModuleFromFile @arguments -ErrorAction Stop
+            }
+            if (-not $reply) { throw 'LogicMonitor sent no answer' }
+            Write-Host ('imported  {0,-16} {1}' -f $type, $module.Name)
+        } catch {
+            $failed += $module
+            Write-Warning ('FAILED    {0}: {1}' -f $module.Name, $_.Exception.Message)
+        }
     }
 }
 
-if ($byHand) {
-    Write-Host ''
-    Write-Host 'Import these PropertySources in the portal (Modules > My Module Toolbox > Add > Import from file):'
-    $byHand | ForEach-Object { Write-Host ('  ' + (Join-Path (Resolve-Path $Dist) $_)) }
+Write-Host ''
+Write-Host "$(@($modules).Count - $failed.Count) imported, $($failed.Count) failed"
+if ($failed) {
+    Write-Host 'Import these by hand (Modules > My Module Toolbox > Add > Import from file):'
+    $failed | ForEach-Object { Write-Host "  $($_.Path)" }
+    exit 1
 }
-if ($failed) { exit 1 }
