@@ -5,7 +5,7 @@ as one piece once the portal check in §6 passes.
 
 ## 1. Goal
 
-An Exchange-ready suite in which a customer gets correct guest topology with no per-guest steps:
+A publishable suite in which a customer gets correct guest topology with no per-guest steps:
 
 1. A Proxmox guest monitored as its own LogicMonitor resource is labelled as a virtual machine,
    not `PhysicalServer`.

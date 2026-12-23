@@ -1,6 +1,6 @@
 # Proxmox VE LogicModule suite — design
 
-Target: a module suite publishable to the LM Exchange, working unchanged from a single-node
+Target: a publishable module suite, working unchanged from a single-node
 homelab to a multi-hundred-node enterprise cluster, with coverage comparable to LogicMonitor's
 VMware vSphere, Hyper-V, XenServer and Nutanix suites.
 
@@ -21,7 +21,7 @@ enforced here:
 2. **Capacity, performance and status are separate modules**, not one fat module. VMware splits
    datastore capacity from datastore throughput, and VM performance from VM status; different
    collection intervals and alert thresholds naturally belong to each.
-3. **PascalCase datapoint names.** Anything else would be flagged in Exchange review.
+3. **PascalCase datapoint names.** Anything else would be flagged in review.
 
 ---
 
@@ -264,7 +264,7 @@ without the driver.
 
 - **`addCategory_Proxmox_VE` (PropertySource)** — probes the API and sets `system.categories` to
   include `ProxmoxVE`. Every module then uses `AppliesTo: hasCategory("ProxmoxVE")`.
-  **This is required for Exchange.** It replaced the pre-rebuild design, which made the user
+  **This is required for publishing.** It replaced the pre-rebuild design, which made the user
   hand-set `pve.monitor=true` on every resource, as no published module does. It ships as an
   importable module like the rest.
 - **`Proxmox_VE_Topology` (TopologySource)** and **`addERI_Proxmox_VE`** — built 2026-09-22,

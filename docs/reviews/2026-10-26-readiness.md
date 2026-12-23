@@ -1,9 +1,10 @@
-# LM Exchange readiness review (2026-10-26)
+# Readiness review (2026-10-26)
 
-> **The suite is not in the LogicMonitor Exchange** (2026-12-23). This is a dated record of a
-> readiness check; the listing text it mentions is now `docs/suite-overview.md`.
+> A dated record of a readiness check. The listing text it mentions is now
+> `docs/suite-overview.md`; the product page was split on 2026-12-23 (installation guide with an
+> appendix, troubleshooting, upgrading). Reworded 2026-12-23 (user).
 
-Checked against the `logicmonitor-modules` skill's Exchange checklist (`suite-design.md` §10):
+Checked against the `logicmonitor-modules` skill's publishing checklist (`suite-design.md` §10):
 all 19 built modules in `dist/` and both dashboards, by script where the check is mechanical and
 by reading where it is not. **Nothing was changed.** Status: saved for the next session (user,
 2026-10-26); the proposal at the end awaits the user's go-ahead.
@@ -32,8 +33,7 @@ by reading where it is not. **Nothing was changed.** Status: saved for the next 
 
 **Before submission**
 
-1. **The NetScan and the dashboards don't ship through Exchange,** which carries LogicModules
-   only. The listing and the product page need to say where to get the NetScan script and the
+1. **The NetScan and the dashboards don't ship with the LogicModules.** The listing and the product page need to say where to get the NetScan script and the
    dashboard files. Without the NetScan, modules apply only to resources categorised by hand.
    *Decided 2026-10-27 (user): a public GitHub repo,* so the scrub below comes first. *Done
    2026-10-27, except going public (user: not yet): the product page's "Getting the NetScan
@@ -53,10 +53,10 @@ by reading where it is not. **Nothing was changed.** Status: saved for the next 
 5. ~~**Dashboards not export-checked.**~~ Done 2026-10-27: the final dashboards are the portal's
    exports (`dashboards/Proxmox_VE.json`, `Proxmox_VE_Infrastructure.json`), checked clean and
    free of lab names.
-6. **Name collisions.** Search Exchange for existing `Proxmox_VE_*` modules before submitting.
+6. **Name collisions.** Search for existing `Proxmox_VE_*` modules before submitting.
    *2026-10-27:* no v2 name collides with v1's (`Proxmox_VE_<Thing>`, `addCategory_Proxmox_VE`,
    `addERI_Proxmox_VE`, `addERI_Proxmox_VE_Guest`), and a web search found no other Proxmox
-   LogicModules published. *Closed 2026-10-27:* the portal's Exchange catalog
+   LogicModules published. *Closed 2026-10-27:* the portal's module catalog
    (`/setting/logicmodules/metadata`, 3,121 entries) has no Proxmox module of anyone else's; its
    only matches for the suite's names are this portal's own copies (`source: LOCAL`).
 
@@ -75,7 +75,7 @@ by reading where it is not. **Nothing was changed.** Status: saved for the next 
 10. Snapshots ships no threshold: deliberate, explained in its notes with suggested starting
     values. Leave unless a reviewer asks.
 
-**Outside Exchange, before making the repo public:** scrubbed 2026-10-27 -- names, LAN
+**Before making the repo public:** scrubbed 2026-10-27 -- names, LAN
 addresses, MACs and an EUI-64 address replaced by stand-ins in every tracked file (the map is in
 the gitignored `CLAUDE.local.md`). **Git history still holds them**: publish a fresh history (or
 rewrite this one) rather than flipping this repo public.
@@ -83,5 +83,5 @@ rewrite this one) rather than flipping this repo public.
 ## Proposed next step
 
 Done 2026-10-27: 2 and 4 (stated), 3, 5, 8, 9. Still open: 1 (scrub the lab details, then make
-the repo public and point the listing at it), 6 (search Exchange for name collisions), and the
+the repo public and point the listing at it), 6 (search for name collisions), and the
 optional 7 and 10.

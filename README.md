@@ -23,8 +23,8 @@ Proxmox VE 9.2 lab cluster. The architecture spec's §5
 
 ## Install
 
-**These modules are not in the LogicMonitor Exchange**, and LogicMonitor does not maintain or
-support them. Get them from this repository and import the files into your portal:
+Follow the [Installation Guide](docs/proxmox-ve-monitoring.md). It takes you from the first step to
+the last. LogicMonitor does not maintain or support these modules.
 
 - **Downloaded the [release](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModule.v2/releases) zip?**
   Import the modules from its `modules/` folder. The
@@ -32,8 +32,11 @@ support them. Get them from this repository and import the files into your porta
 - **Downloaded the repo?** Run `python build/build.py` first, then install from the `dist/` folder
   it creates. The repo's own `modules/` folder is source code, not importable modules.
 
-See [`docs/proxmox-ve-monitoring.md`](docs/proxmox-ve-monitoring.md): the Proxmox API token,
-the LogicMonitor API user for duplicate checking, and the NetScan's properties.
+More documentation:
+
+- [Appendix: How the Suite Works](docs/proxmox-ve-monitoring.md#appendix-how-the-suite-works): every feature, setting and module
+- [Troubleshooting](docs/proxmox-ve-troubleshooting.md)
+- [Upgrading](docs/proxmox-ve-upgrading.md)
 
 ## Build and test
 
@@ -51,8 +54,8 @@ lists the PropertySources for import through the portal. The NetScan script is
 
 - `modules/`, `scripts/` (with the shared preamble in `scripts/lib/`), `dashboards/`, `build/`,
   `tests/`, `tools/` — the suite's sources, build, harness and import tool
-- `docs/proxmox-ve-monitoring.md` — the product page, in the layout of LogicMonitor's own vSphere
-  article
+- `docs/proxmox-ve-*.md` — the user documentation: installation guide
+  (`proxmox-ve-monitoring.md`, with an appendix on how the suite works), troubleshooting, upgrading
 - `docs/superpowers/specs/` and `plans/` — the v2 design and its implementation plan
 - `docs/research/` — what LogicMonitor's suites and the Proxmox community do, with sources
 - `docs/v1/` — v1's own documentation; v2 began as a copy of v1 at `2e0237b` (v1's tag `v1.0.0`; `dca3f23` since v1's history rewrite, 2026-10-27), tagged `v1-base` here
