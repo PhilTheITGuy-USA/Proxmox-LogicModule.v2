@@ -40,6 +40,10 @@ never collide in a portal.
 - `tools/Import-Modules.ps1` -- imports `dist\*.json` through the Logic.Monitor PowerShell module
   (pwsh 7, a token whose role can manage modules). It cannot import PropertySources: it lists
   them for the portal's own import.
+- `tools/import-modules.sh` -- the same for a Mac or Linux (user, 2026-12-23), calling the import
+  API itself. Keep it to **bash 3.2 and BSD tools** (what macOS ships), LF endings
+  (`.gitattributes`), and the token off every command line. A behaviour change goes in both tools;
+  its tests are `docker compose -f tests/docker-compose.yml run --rm mac-tool`.
 - `dist/` is generated and gitignored: never edit or commit it. `dist/netscan/` holds the NetScan
   script and a `.console.groovy` copy with a property block for the Collector debug console.
 

@@ -44,11 +44,18 @@ More documentation:
 python build/build.py                                        # build dist/ and run its checks
 docker compose -f tests/docker-compose.yml run --rm compile  # groovyc, Groovy 4 / JDK 17
 docker compose -f tests/docker-compose.yml run --rm tests    # mock-API harness
+docker compose -f tests/docker-compose.yml run --rm mac-tool # tools/import-modules.sh in bash 3.2
 ```
 
-Import with `pwsh tools/Import-Modules.ps1` after `Connect-LMAccount` (Logic.Monitor module); it
-lists the PropertySources for import through the portal. The NetScan script is
-`dist/netscan/Proxmox_VE_NetScan.groovy`.
+To import the modules with a script instead of one at a time, use an API token that can manage
+modules:
+
+- **Mac or Linux:** `bash tools/import-modules.sh`. It needs nothing extra installed, and asks for
+  your portal name and an LMv1 token.
+- **Windows:** `pwsh tools/Import-Modules.ps1` after `Connect-LMAccount` (Logic.Monitor module).
+
+Both **overwrite** modules of the same name, and both list the PropertySources at the end for you to
+import through the portal. The NetScan script is `dist/netscan/Proxmox_VE_NetScan.groovy`.
 
 ## Repository
 

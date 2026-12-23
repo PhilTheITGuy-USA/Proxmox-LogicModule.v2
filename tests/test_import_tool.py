@@ -1,0 +1,117 @@
+"""
+Tests tools/import-modules.sh against a stand-in for LogicMonitor's import API, which checks each
+request's LMv1 signature itself. Runs in bash 3.2, the version macOS has:
+
+    docker compose -f tests/docker-compose.yml run --rm mac-tool
+
+A curl shim sends the script's https://<portal>.logicmonitor.com requests to the stand-in, so the
+script needs no test-only setting.
+"""
+import base64, hashlib, hmac, json, os, pathlib, re, shutil, subprocess, tempfile, threading, time
+import http.server
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TOOL = ROOT / "tools" / "import-modules.sh"
+DIST = ROOT / "dist"
+KEY = "aB3%s\\x41{=+$'\"}-_[~^9)!`k"     # characters printf, bash or curl could mangle
+REPLY = {}
+SEEN = []
+
+
+class Portal(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args): pass
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        boundary = re.search(r"boundary=(\S+)", self.headers["Content-Type"])[1].encode()
+        part = body.split(b"--" + boundary)[1]
+        head, data = part[2:-2].split(b"\r\n\r\n", 1)
+        path, _, query = self.path.partition("?")
+        path = path.removeprefix("/santaba/rest")
+        ident, sig, epoch = self.headers["Authorization"].removeprefix("LMv1 ").split(":")
+        digest = hmac.new(KEY.encode(), b"POST" + epoch.encode() + data + path.encode(), hashlib.sha256)
+        good = (sig == base64.b64encode(digest.hexdigest().encode()).decode() and ident == "id123"
+                and abs(time.time() * 1000 - int(epoch)) < 60000 and self.headers["X-Version"] == "3")
+        name = json.loads(data)["name"]
+        SEEN.append((name, path, query, head.decode()))
+        code, text = REPLY.get(name, (200, "{}")) if good else (401, '{"errorMessage":"Authentication failed"}')
+        self.send_response(code); self.end_headers(); self.wfile.write(text.encode())
+
+
+def run(*args, folder=DIST, key=KEY, replies=None, **env):
+    SEEN.clear(); REPLY.clear(); REPLY.update(replies or {})
+    env = {**os.environ, "PATH": f"{shim}:{os.environ['PATH']}", "LM_PORTAL": "acme",
+           "LM_ACCESS_ID": "id123", "LM_ACCESS_KEY": key, **env}
+    argv = ["bash", str(TOOL), *args] + ([str(folder)] if folder else [])
+    done = subprocess.run(argv, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return done.returncode, done.stdout + done.stderr
+
+
+failures = 0
+def check(label, ok, detail=""):
+    global failures
+    failures += not ok
+    print(("PASS  " if ok else "FAILED  ") + label + ("" if ok else f"\n{detail}"))
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Portal)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+tmp = pathlib.Path(tempfile.mkdtemp())
+shim = tmp / "bin"; shim.mkdir()
+(shim / "curl").write_text(f'''#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "{tmp}/argv"
+args=()
+for a in "$@"; do args+=("${{a/#https:\\/\\/acme.logicmonitor.com/http://127.0.0.1:{server.server_port}}}"); done
+exec {shutil.which("curl")} "${{args[@]}}"
+''')
+(shim / "sleep").write_text("#!/usr/bin/env bash\n")
+for f in shim.iterdir(): f.chmod(0o755)
+
+kinds = {json.loads(f.read_text(encoding="utf-8"))["name"]: json.loads(f.read_text(encoding="utf-8"))["type"]
+         for f in DIST.glob("*.json")}
+want = {(n, {0: "/setting/datasources/importjson", 9: "/setting/topologysources/importjson"}[t])
+        for n, t in kinds.items() if t in (0, 9)}
+one = next(n for n, t in sorted(kinds.items()) if t == 0)
+
+code, out = run()
+check("every DataSource and TopologySource goes to its own endpoint, signed",
+      code == 0 and {s[:2] for s in SEEN} == want and len(SEEN) == len(want), out)
+check("overwrites by default", all(s[2] == "handleConflict=FORCE_OVERWRITE" for s in SEEN), SEEN[:1])
+check("the upload keeps its .json file name", all('.json"' in s[3] for s in SEEN), SEEN[:1])
+check("PropertySources are listed for the portal", all(f"{n}.json" in out for n, t in kinds.items() if t == 5), out)
+argv = (tmp / "argv").read_text()
+check("key and signature stay off the command line", KEY not in argv and "LMv1" not in argv)
+
+code, out = run(folder=None)
+check("dist/ is the default folder", code == 0 and len(SEEN) == len(want), out)
+code, out = run("--preserve", "DATAPOINT_ALERT_THRESHOLDS,APPLIES_TO_SCRIPT")
+check("--preserve", SEEN[0][2] == "fieldsToPreserve=DATAPOINT_ALERT_THRESHOLDS%2CAPPLIES_TO_SCRIPT&handleConflict=FORCE_OVERWRITE", out)
+code, out = run(LM_PORTAL="https://acme.logicmonitor.com/santaba/")
+check("a pasted portal address works", code == 0, out)
+code, out = run(LM_PORTAL="evil.example.com")
+check("another site is refused", code == 1 and not SEEN, out)
+
+code, out = run(key="k" * 65)
+check("a key too long to sign with is refused before any request", code == 1 and not SEEN, out)
+code, out = run(key="wrong")
+check("a refused token stops at the first module", code == 1 and len(SEEN) == 1 and "HTTP 401 Authentication failed" in out, out)
+code, out = run(replies={one: (400, '{"errorMessage":"bad module"}')})
+check("one failure is reported and the rest go on", code == 1 and len(SEEN) == len(want) and f"{one}: HTTP 400 bad module" in out, out)
+code, out = run(replies={one: (200, '{"errorMessage":"no","errorCode":1}')})
+check("an error inside HTTP 200 is a failure", code == 1 and f"FAILED    {one}" in out, out)
+code, out = run(replies={one: (429, "{}")})
+check("429 is tried three times", sum(s[0] == one for s in SEEN) == 3 and code == 1, out)
+
+code, out = run(folder=ROOT / "modules")
+check("the source modules/ folder is refused", code == 1 and not SEEN and "not a built module" in out, out)
+spaced = tmp / "my modules; v2, new"; spaced.mkdir(); shutil.copy(DIST / f"{one}.json", spaced)
+code, out = run(folder=spaced)
+check("a folder name with spaces and punctuation", code == 0 and len(SEEN) == 1, out)
+crlf = tmp / "crlf"; crlf.mkdir()
+(crlf / f"{one}.json").write_bytes((DIST / f"{one}.json").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+code, out = run(folder=crlf)
+check("Windows line endings", code == 0 and len(SEEN) == 1, out)
+check("no temporary files left", not list(pathlib.Path(tempfile.gettempdir()).glob("lm-import.*")))
+
+print("ALL PASSED" if not failures else f"{failures} FAILED")
+raise SystemExit(bool(failures))
