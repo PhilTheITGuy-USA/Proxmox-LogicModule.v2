@@ -729,6 +729,51 @@ labelled. The units follow the figure's use, so they differ between modules:
 LogicMonitor prints a byte count of that size in scientific notation, so the capacities that
 dashboard tables show are in GB.
 
+#### When Nodes and Guests Come and Go
+
+Two things keep LogicMonitor in step with Proxmox. The NetScan adds **resources**. Active Discovery
+adds **instances**, the items listed under each module on a resource.
+
+| | NetScan | Active Discovery |
+|---|---|---|
+| What it adds | A resource for each node, for the cluster if it has its own address, and for guests if you turn that on | Guests, nodes, storage, disks, services, backups and other items, as instances |
+| How often it runs | On the schedule you set in Step 8.5. We recommend every hour | Every hour for most modules. Every 15 minutes for Backups and Troubleshooter. Once a day for Node Disks, Node Services and Node Certificates |
+| What it removes | Nothing | Some instances. See [Instances That Disappear](#instances-that-disappear) |
+
+Active Discovery is off in three modules: Cluster Ceph, Node Detail and Node Subscription. This is correct.
+They collect one set of values for the whole resource, so they have no instances to find.
+
+**A new guest** appears under Guest Status within about an hour. It gets its own resource only if the
+NetScan is set to create guest resources, and only if the guest passes your filters.
+
+**A new node** appears under Cluster Nodes within about an hour. The next NetScan run adds its
+resource, and the node's own modules then start to collect.
+
+**A guest that moves to another node** keeps its instances and its history.
+
+**A node or guest that is only stopped or offline** is not removed. It stays in LogicMonitor and shows
+as down.
+
+**A node or guest that you remove from Proxmox** keeps its resource, because the NetScan never
+deletes. The resource can alert as down, and it still counts as a host unit, until you delete it. If
+the NetScan has a LogicMonitor API token, its report lists these resources as `orphan`. To read the
+report, open the cluster's active resource and find the property `pve.netscan.report`.
+
+To retire a guest:
+
+1. Remove the guest from Proxmox.
+2. If the guest has its own resource, delete that resource in LogicMonitor.
+
+Its instances leave the Resources tree at the next discovery.
+
+To retire a node:
+
+1. Remove the node from the Proxmox cluster.
+2. Run the NetScan. If the node held the cluster role, this gives the role to another node.
+3. Delete the node's resource in LogicMonitor.
+4. Open each resource that has the cluster role: the active one and the standby one. Under Cluster
+   Nodes and Storage Capacity, delete the instances of the node you removed.
+
 #### Instances That Disappear
 
 When Active Discovery stops finding something, what happens depends on whether its going away is
