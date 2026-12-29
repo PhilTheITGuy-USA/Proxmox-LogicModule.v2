@@ -9,6 +9,13 @@ from the [latest release](https://github.com/PhilTheITGuy-USA/Proxmox-LogicModul
 To re-import a module, import its file again as in
 [Step 6 of the Installation Guide](proxmox-ve-monitoring.md#step-6-import-the-logicmodules).
 
+## Upgrading from v2.8.7
+
+Nothing to import: this release changes only the documentation. The Installation Guide now explains
+[what happens when nodes and guests come and go](proxmox-ve-monitoring.md#when-nodes-and-guests-come-and-go),
+with the steps to retire one. Step 8 shows how to choose the group for your new resources. The
+modules, the NetScan, the dashboards and the import scripts are as in v2.8.7.
+
 ## Upgrading from v2.8.6
 
 Nothing to import. The import scripts now import all 25 modules. Before, you had to import the three

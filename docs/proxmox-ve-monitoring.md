@@ -285,6 +285,12 @@ nodes have certificates that the Collector trusts, do not add this property.
 `pve.api.url`. Most clusters do not have one, and you do not need one. See
 [Giving the Cluster One Address](#giving-the-cluster-one-address-optional).
 
+**Optional: choose where the new groups go.** The NetScan puts everything in a group named
+`Proxmox VE`, at the top of your Resources tree. To use a different group, add the property
+`pve.netscan.rootFolder`. Use `/` for a group inside another group, for example
+`Datacenter East/Proxmox`. Choose the group before the first run. If you change it later, the
+resources show in both the old group and the new one.
+
 **Note:** Do not add a property with an empty value. LogicMonitor does not save it.
 
 ### 8.3 Add the Script
@@ -320,7 +326,8 @@ before you continue.
 ## Step 9: Check the New Resources
 
 1. Wait for the NetScan to finish.
-2. Go to **Resources**. You should see these groups:
+2. Go to **Resources**. You should see these groups. If you set `pve.netscan.rootFolder`,
+   you see your own group in place of `Proxmox VE`:
 
    ```
    Proxmox VE
