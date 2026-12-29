@@ -736,7 +736,7 @@ normal or is itself the problem:
 
 | When discovery no longer finds it | Modules | What happens |
 |---|---|---|
-| Normal: the object was removed | Guest Status, Guest Performance, Snapshots, Backups, Replication, SDN, Node Network, Troubleshooter | The instance leaves the Resources tree; its history is kept 30 days and comes back if the object does |
+| Normal: the object was removed | Guest Status, Guest Performance, Snapshots, VM Health, Backups, Replication, SDN, Node Network, Troubleshooter | The instance leaves the Resources tree; its history is kept 30 days and comes back if the object does |
 | The problem: a pool, disk or service went missing | Storage Pools, Storage Capacity, Node Disks, Node Services, Node Certificates, Cluster Nodes, Cluster Status, Ceph OSD, Ceph Pools | The instance stays, with its history, and reads No Data; delete it by hand once the object is gone for good. A disk Proxmox stops listing raises an error instead (Node Disks' `Present`), since a disk that fails off its bus can no longer report SMART |
 
 Proxmox hides from a token what it may not see instead of refusing the request, so to a token
